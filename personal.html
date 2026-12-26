@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Botiga CN Navàs · Personal</title>
+<meta name="description" content="Botiga del Club Natació Navàs: demana el material del club i recull-lo a la piscina.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Club Natació Navàs">
+<meta property="og:title" content="Botiga · Club Natació Navàs">
+<meta property="og:description" content="Demana el material del club i recull-lo a la piscina.">
+<meta property="og:url" content="https://cnnavas.github.io/botiga/">
+<meta property="og:image" content="https://cnnavas.github.io/botiga/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141614">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Botiga CNN">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- Botiga CN Navàs · mode personal v2 · 26/12/2026 -->
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<script>
+/* v2 · Botiga CN Navàs fora de Google (26/12/2026): imita google.script.run i parla directament amb Apps Script (doPost a Api.gs).
+   Temps màxim d'espera i un segon intent a les lectures. */
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbyXM0PimjC_2Q0-9F2q8nWqGbUX50CTjyWgh-L0e1fQdSpQoEOdZaSZmo73_VHBZ28k/exec";
+  var LECT = { pub_cataleg:1, pub_proposta:1, pub_codi:1, api_foto:1, api_inicio:1, api_login:1, api_catalogo:1, api_pendientes:1, api_mios:1,
+    api_entregues:1, api_comandes:1, api_avisVenda:1, api_avisComanda:1, api_buscaInscrit:1, api_codi:1, api_registre:1, api_ping:1 };
+  function post(cos, seg) {
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, seg * 1000);
+    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(cos), redirect: "follow", credentials: "omit", cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error("http " + r.status); return r.json(); }, function (e) { clearTimeout(tm); throw e; });
+  }
+  var SENSE = { ok: false, xarxa: true, error: "No hi ha connexió (o va molt lenta). Torna-ho a provar. · No hay conexión: vuelve a probar." };
+  function envia(fn, args) {
+    var cos = { fn: fn, args: args };
+    if (!LECT[fn]) return post(cos, 60).catch(function () { return { ok: false, xarxa: true, error: "No s'ha pogut confirmar si s'ha guardat (sense connexió). Comprova-ho abans de tornar-ho a fer. · No se ha podido confirmar si se ha guardado: compruébalo antes de repetirlo." }; });
+    return post(cos, 25).catch(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return post(cos, 25).catch(function () { return SENSE; }); }); });
+  }
+  window.BT_ENVIA = envia;
+  function runner(ok, err) {
+    return new Proxy({}, { get: function (_, nom) {
+      if (nom === "withSuccessHandler") return function (f) { return runner(f, err); };
+      if (nom === "withFailureHandler") return function (f) { return runner(ok, f); };
+      if (nom === "withUserObject") return function () { return runner(ok, err); };
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        envia(String(nom), args).then(function (r) {
+          if (r && r.ok) { if (ok) ok(r.r); }
+          else { var e = new Error((r && r.error) || "Error"); if (err) err(e); else console.error(e); }
+        });
+      };
+    } });
+  }
+  window.google = { script: {
+    run: runner(null, null),
+    url: { getLocation: function (cb) { var p = {}; new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; }); setTimeout(function () { cb({ parameter: p, hash: location.hash.slice(1) }); }, 0); } },
+    host: { close: function () {}, setHeight: function () {}, setWidth: function () {} }
+  } };
+})();
+</script>
+<style>
+/* Layout: one-column phone shell, sticky header with lane-rope stripe, fixed cart/action bar at the bottom */
+:root{
+  --bg:#F3F5F4; --surface:#FFFFFF; --ink:#141614; --muted:#5E655F; --line:#DCE1DD;
+  --sun:#F5C400; --sun-ink:#141614; --sun-soft:#FFF4C2;
+  --ok:#1E7A4C; --ok-soft:#E3F3EA; --warn:#B45309; --warn-soft:#FDEFD9; --bad:#B42318; --bad-soft:#FDE6E4;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --r:14px; --shadow:0 1px 2px rgba(20,22,20,.06),0 4px 14px rgba(20,22,20,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1110; --surface:#1A1D1B; --ink:#F1F3F1; --muted:#A3AAA4; --line:#2C312E;
+  --sun:#F5C400; --sun-ink:#141614; --sun-soft:#3A3310;
+  --ok:#4CC38A; --ok-soft:#14301F; --warn:#F0A44B; --warn-soft:#3A2810; --bad:#F2786D; --bad-soft:#3A1614;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1110; --surface:#1A1D1B; --ink:#F1F3F1; --muted:#A3AAA4; --line:#2C312E;
+  --sun:#F5C400; --sun-ink:#141614; --sun-soft:#3A3310;
+  --ok:#4CC38A; --ok-soft:#14301F; --warn:#F0A44B; --warn-soft:#3A2810; --bad:#F2786D; --bad-soft:#3A1614;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.old{font-size:.68em;color:var(--muted);text-decoration:line-through;font-weight:600;margin-right:4px}
+.ofbadge{position:absolute;top:8px;left:8px;background:var(--warn);color:#fff;font:700 11px var(--body);border-radius:6px;padding:3px 7px;text-transform:uppercase;letter-spacing:.05em}
+.desc-row{display:flex;justify-content:space-between;gap:10px;color:var(--warn);font-size:14px;font-weight:600}
+.sub-row{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.codebox{display:flex;gap:8px}
+.codebox input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;text-transform:uppercase}
+.codechip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px}
+.codechip button{border:0;background:transparent;color:inherit;font-size:18px}
+.lnote{font-size:11.5px;color:var(--warn);font-weight:600}
+.alerta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--warn);background:var(--warn-soft);color:var(--ink);border-radius:var(--r);padding:12px 14px}
+.alerta b{font:800 18px var(--display);text-transform:uppercase;letter-spacing:.02em;color:var(--warn)}
+.alerta .ico{font-size:24px}
+.alerta>span:last-child{margin-left:auto;font-size:24px;color:var(--warn)}
+
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:400 16px/1.4 var(--body);-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.shell{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--ink);color:#fff;
+  padding-block:10px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-row{display:flex;align-items:center;gap:10px;min-height:40px}
+.brand{font:800 22px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;flex:1;min-width:0}
+.brand small{display:block;font:500 11px/1.2 var(--body);letter-spacing:.08em;color:#C9CEC9;text-transform:uppercase;margin-top:3px}
+.logo{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#fff;flex:0 0 auto}
+.logo-big{width:104px;height:104px;border-radius:50%;object-fit:cover;background:var(--surface);border:3px solid var(--sun);display:block;margin:4px auto 0}
+.who{background:transparent;border:1px solid #444a45;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.back{background:transparent;border:0;color:#fff;font-size:26px;line-height:1;padding:2px 6px 2px 0}
+.lane{height:6px;margin:10px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0;
+  background:repeating-linear-gradient(90deg,var(--sun) 0 18px,#141614 18px 24px,#fff 24px 42px,#141614 42px 48px)}
+main{flex:1;padding-block:16px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0;text-wrap:balance}
+h1{font-size:30px;font-weight:800;line-height:1}
+h2{font-size:22px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.demo{background:var(--sun-soft);border:1px dashed var(--warn);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;min-height:118px;
+  display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow)}
+.tile b{font:800 24px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.primary{grid-column:1/-1;background:var(--sun);color:var(--sun-ink);border-color:var(--sun);min-height:132px}
+.tile.primary span{color:#3d3a2a}
+.tile .ico{font-size:26px;line-height:1}
+.count{display:inline-block;background:var(--bad);color:#fff;border-radius:999px;font:700 13px/1 var(--body);padding:4px 8px;margin-left:6px;vertical-align:middle}
+/* login */
+.names{display:grid;gap:10px}
+.name-btn{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:left;font-weight:600;font-size:17px}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin:8px 0}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);display:block}
+.pin-dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto;width:100%}
+.pad button{height:62px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:700 26px var(--display)}
+.pad button.ghost{border-color:transparent;background:transparent;font:500 15px var(--body);color:var(--muted)}
+/* catalogue */
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini{width:46px;height:46px;border-radius:8px;object-fit:cover;background:#E9ECEA;flex:none;display:block}
+.mrow{display:flex;align-items:center;gap:10px;min-width:0}
+.mrow>div{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.card .ph{aspect-ratio:4/5;width:100%;max-width:100%;background:#E9ECEA;display:block;object-fit:cover}
+.card .bd{padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.card .nm{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.card .pr{font:800 22px/1 var(--display)}
+.card .st{font-size:12px;color:var(--muted)}
+.card.off{opacity:.55}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 6px;background:var(--warn-soft);color:var(--warn)}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;
+  padding-block:8px calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 0}
+.grab{display:none}
+.sheet-bar{position:sticky;top:-8px;z-index:3;background:var(--surface);display:flex;justify-content:space-between;align-items:center;margin-top:-8px;padding:10px 0 8px;border-bottom:1px solid var(--line)}
+.sheet-back{border:0;background:transparent;color:var(--ink);font:700 17px var(--body);padding:6px 2px;display:flex;align-items:center;gap:6px}
+.sheet-back span{font-size:26px;line-height:.8}
+.sheet-body{display:flex;flex-direction:column;gap:14px}
+.gallery img{cursor:zoom-in}
+.zoomhint{font-size:12px;color:var(--muted);margin-top:-8px}
+.card{position:relative}
+.nfotos{position:absolute;top:8px;right:8px;background:rgba(20,22,20,.72);color:#fff;font:600 12px var(--body);border-radius:999px;padding:3px 8px}
+.lb{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;touch-action:pan-y}
+.lb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;font:600 15px var(--body);
+  padding-block:calc(10px + env(safe-area-inset-top,0px)) 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.lb-top button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;padding:9px 16px;font:700 15px var(--body)}
+.lb-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding-bottom:env(safe-area-inset-bottom,0px)}
+.lb-img img{width:100%;height:100%;object-fit:contain;display:block}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.18);color:#fff;border:0;width:46px;height:46px;border-radius:50%;font-size:28px;line-height:1}
+.lb-prev{left:max(10px,env(safe-area-inset-left,0px))} .lb-next{right:max(10px,env(safe-area-inset-right,0px))}
+.lb-dots{display:flex;gap:6px;justify-content:center;padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+.lb-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)} .lb-dots i.on{background:#fff}
+
+.gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.gallery img{flex:0 0 72%;max-width:72%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;scroll-snap-align:start;background:#E9ECEA}
+.sizes{display:flex;flex-wrap:wrap;gap:8px}
+.size{min-width:58px;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:center}
+.size b{display:block;font:700 18px/1.1 var(--display)}
+.size small{font-size:11px;color:var(--muted)}
+.size[aria-pressed="true"]{border-color:var(--ink);background:var(--sun);color:var(--sun-ink)}
+.size[aria-pressed="true"] small{color:#3d3a2a}
+.size.zero small{color:var(--bad)}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:max-content}
+.stepper button{width:48px;height:46px;border:0;background:var(--bg);font-size:22px}
+.stepper output{min-width:52px;text-align:center;font:700 22px var(--display)}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:15px 18px;font:700 19px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;background:var(--ink);color:var(--bg);width:100%}
+.btn.sun{background:var(--sun);color:var(--sun-ink)}
+.btn.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{width:auto;padding:10px 14px;font-size:16px;white-space:nowrap}
+.btn.line{display:block;text-align:center}
+.btn.sm.line,.btn.xs.line{display:inline-block}
+.btn.xs{width:auto;padding:7px 10px;font-size:14px;white-space:nowrap;border-radius:10px}
+.pline{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn:disabled{opacity:.45}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;justify-content:center;
+  padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.cartbar .btn{max-width:528px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+/* forms */
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+label.f input,label.f select,label.f textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;font-weight:400;font-size:16px;width:100%}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:12px 6px;font-weight:600;font-size:15px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.lines{display:flex;flex-direction:column;gap:10px}
+.line{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center}
+.line img{width:52px;height:60px;object-fit:cover;border-radius:8px;background:#E9ECEA}
+.line .t{font-size:14px;font-weight:600;line-height:1.2}
+.line .s{font-size:12px;color:var(--muted)}
+.mini{display:flex;align-items:center;gap:4px}
+.mini button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:18px;line-height:1}
+.mini output{min-width:22px;text-align:center;font-weight:700}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:10px}
+.total b{font:800 34px/1 var(--display);font-variant-numeric:tabular-nums}
+.check{display:flex;gap:10px;align-items:center;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--ink)}
+/* lists */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
+.item .hd{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item .hd b{font-size:16px}
+.item .amt{font:800 22px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.item.anul{opacity:.5}
+.item.anul .amt{text-decoration:line-through}
+.pill{display:inline-block;border-radius:999px;font-size:12px;font-weight:600;padding:3px 9px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.empty{text-align:center;color:var(--muted);padding:32px 12px;border:1.5px dashed var(--line);border-radius:var(--r)}
+/* success */
+.done{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+.done .big{font:800 56px/1 var(--display);font-variant-numeric:tabular-nums}
+.done .badge{width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:34px}
+.ticket-prev{max-height:180px;border-radius:10px;object-fit:contain;align-self:flex-start}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);
+  padding:12px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);box-shadow:var(--shadow)}
+.toast.err{background:var(--bad);color:#fff}
+.busy{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.25);display:grid;place-items:center}
+.busy div{width:44px;height:44px;border-radius:50%;border:5px solid var(--sun);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy div{animation:none}}
+@media (min-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* --- només app interna: colors propis perquè no es confongui amb la botiga pública --- */
+:root{--bg:#EDF2FB}
+header.top{background:#15306B}
+header.top .lane{background:repeating-linear-gradient(90deg,#8DB8FF 0 18px,#0B1D45 18px 24px,#fff 24px 42px,#0B1D45 42px 48px)}
+.staff{display:inline-block;background:#8DB8FF;color:#0B1D45;font:800 11px/1 var(--body);letter-spacing:.08em;padding:4px 7px;border-radius:5px;margin-left:8px;vertical-align:3px}
+.who{border-color:#4A68A8}
+.pedbanner{background:#DCE8FF;border:1px solid #8DB8FF;color:#0B1D45;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+
+/* v2 · instal·lar */
+  #inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:#fff;color:var(--ink);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:14px 16px;display:none;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
+  #inst.on{display:flex}
+  #inst img{width:44px;height:44px;border-radius:10px;flex:none}
+  #inst p{margin:2px 0 8px}
+  #inst .row{display:flex;gap:8px;flex-wrap:wrap}
+  #inst button{font:inherit;font-weight:700;border-radius:10px;padding:9px 14px;border:0;cursor:pointer}
+  #bInst{background:var(--sun);color:var(--ink)}
+  #bTanca{background:#eee;color:var(--ink)}
+  .ios-ic{display:inline-block;border:1.5px solid currentColor;border-radius:4px;width:14px;height:14px;position:relative;vertical-align:-2px}
+  .ios-ic:after{content:"↑";position:absolute;left:2px;top:-6px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+
+
+<div class="shell">
+  <header class="top">
+    <div class="top-row">
+      <button class="back" id="btnBack" hidden aria-label="Volver">‹</button>
+      <span id="logoSlot"></span>
+      <div class="brand">Botiga<span class="staff">🔒 PERSONAL</span><small id="sub">Material del club</small></div>
+      <button class="who" id="btnWho" hidden></button>
+      <a href="./" id="btnBotiga" style="color:#fff;text-decoration:none;border:1px solid #4A68A8;border-radius:999px;padding:6px 10px;font-size:13px;white-space:nowrap">🛍️ Botiga</a>
+    </div>
+    <div class="lane" aria-hidden="true"></div>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="cartbar" class="cartbar" hidden></div>
+<div id="overlay"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------------------------------------------------------------- backend */
+var DEMO = !(window.google && google.script && google.script.run);
+var demoDB = null;
+try{ document.title='Botiga CN Navàs · Interna'; }catch(e){}
+function api(fn){
+  var args = Array.prototype.slice.call(arguments,1);
+  if (DEMO) return new Promise(function(res,rej){ setTimeout(function(){ try{ res(Demo[fn].apply(Demo,args)); }catch(e){ rej(e); } },250); });
+  return new Promise(function(res,rej){
+    var r = google.script.run.withSuccessHandler(res).withFailureHandler(function(e){ rej(new Error(e && e.message ? e.message : String(e))); });
+    r[fn].apply(r,args);
+  });
+}
+
+// ===== MOTOR D'OFERTES (mateix codi al servidor i a les apps) =====
+// lines: [{k, ref, cat, cat2, pvp, qt}]  ofertes: [{nom, tipus, grups, refs, tots, cats, preu, pct, eur}]
+// codi: oferta CODI o null   manual: {pct|eur, motiu} o null
+function calculaOfertes(lines, ofertes, codi, manual) {
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function aplica(o, l) {
+    if (o.tots) return true;
+    if (o.refs && o.refs.indexOf(l.ref) >= 0) return true;
+    if (o.cats && (o.cats.indexOf(String(l.cat || '').toLowerCase()) >= 0 || o.cats.indexOf(String(l.cat2 || '').toLowerCase()) >= 0)) return true;
+    return false;
+  }
+  var L = lines.map(function (l) { return { k: l.k, ref: l.ref, pvp: +l.pvp || 0, qt: Math.max(0, Math.round(+l.qt || 0)), u: +l.pvp || 0, d: 0, free: 0, notes: [], cat: l.cat, cat2: l.cat2 }; });
+  var desc = [];
+  // 1) rebaixes: preu unitari més baix entre les rebaixes que hi apliquen
+  var rebaixa = {};
+  (ofertes || []).forEach(function (o) {
+    if (o.tipus !== 'REBAIXA') return;
+    L.forEach(function (l) {
+      if (!aplica(o, l)) return;
+      var p = o.preu != null ? o.preu : o.pct ? l.pvp * (1 - o.pct / 100) : o.eur ? l.pvp - o.eur : l.pvp;
+      p = r2(Math.max(0, p));
+      if (p < l.u) { l.u = p; l.rebaixa = o.nom; }
+    });
+  });
+  L.forEach(function (l) {
+    l.free = l.qt;
+    if (l.rebaixa) { rebaixa[l.rebaixa] = (rebaixa[l.rebaixa] || 0) + (l.pvp - l.u) * l.qt; l.notes.push(l.rebaixa); }
+  });
+  Object.keys(rebaixa).forEach(function (n) { if (rebaixa[n] > 0.004) desc.push({ nom: n, tipus: 'REBAIXA', imp: r2(rebaixa[n]) }); });
+  // 2) packs: tants jocs complets com hi hagi
+  (ofertes || []).forEach(function (o) {
+    if (o.tipus !== 'PACK' || !o.grups || !o.grups.length) return;
+    var jocs = 0, total = 0;
+    for (var guard = 0; guard < 200; guard++) {
+      var tria = [], ok = true;
+      for (var g = 0; g < o.grups.length && ok; g++) {
+        var cand = null;
+        L.forEach(function (l) {
+          var usat = tria.filter(function (t) { return t === l; }).length;
+          if (o.grups[g].indexOf(l.ref) >= 0 && l.free - usat > 0 && (!cand || l.u > cand.u)) cand = l;
+        });
+        if (cand) tria.push(cand); else ok = false;
+      }
+      if (!ok) break;
+      var suma = tria.reduce(function (s, l) { return s + l.u; }, 0);
+      var preu = o.preu != null ? o.preu : o.pct ? suma * (1 - o.pct / 100) : o.eur ? suma - o.eur : suma;
+      var d = r2(suma - Math.max(0, preu));
+      if (d <= 0.004) break;
+      tria.forEach(function (l) { l.free--; l.d += suma ? d * l.u / suma : 0; if (l.notes.indexOf(o.nom) < 0) l.notes.push(o.nom); });
+      jocs++; total += d;
+    }
+    if (jocs) desc.push({ nom: o.nom + (jocs > 1 ? ' (×' + jocs + ')' : ''), tipus: 'PACK', imp: r2(total) });
+  });
+  // 3) codi de descompte: sobre les unitats que no són de cap pack
+  if (codi) {
+    var elig = L.filter(function (l) { return l.free > 0 && aplica(codi, l); });
+    var base = elig.reduce(function (s, l) { return s + l.u * l.free; }, 0);
+    var dc = codi.pct ? base * codi.pct / 100 : Math.min(codi.eur || 0, base);
+    if (dc > 0.004) {
+      elig.forEach(function (l) { l.d += dc * l.u * l.free / base; l.notes.push('Codi ' + codi.codi); });
+      desc.push({ nom: codi.nom + ' (codi ' + codi.codi + ')', tipus: 'CODI', imp: r2(dc) });
+    }
+  }
+  // 4) descompte manual (només app interna)
+  if (manual && (manual.pct || manual.eur)) {
+    var base2 = L.reduce(function (s, l) { return s + l.u * l.qt - l.d; }, 0);
+    var dm = manual.pct ? base2 * manual.pct / 100 : Math.min(manual.eur, base2);
+    if (dm > 0.004 && base2 > 0) {
+      L.forEach(function (l) { var t = l.u * l.qt - l.d; l.d += dm * t / base2; l.notes.push('Descompte manual'); });
+      desc.push({ nom: 'Descompte manual' + (manual.motiu ? ': ' + manual.motiu : ''), tipus: 'MANUAL', imp: r2(dm) });
+    }
+  }
+  // totals arrodonits que sumen exactament
+  var exacte = L.reduce(function (s, l) { return s + l.u * l.qt - l.d; }, 0), total = r2(exacte), sum = 0, maxL = null;
+  L.forEach(function (l) { l.total = r2(Math.max(0, l.u * l.qt - l.d)); sum += l.total; if (!maxL || l.total > maxL.total) maxL = l; });
+  if (maxL) maxL.total = r2(maxL.total + (total - sum));
+  var subtotal = r2(L.reduce(function (s, l) { return s + l.pvp * l.qt; }, 0));
+  return {
+    linies: L.map(function (l) { return { k: l.k, pvp: l.pvp, unit: l.u, qt: l.qt, total: l.total, notes: l.notes }; }),
+    descomptes: desc, subtotal: subtotal, total: r2(L.reduce(function (s, l) { return s + l.total; }, 0)),
+    estalvi: r2(subtotal - L.reduce(function (s, l) { return s + l.total; }, 0))
+  };
+}
+function preuOferta(item, ofertes) {
+  var r = calculaOfertes([{ k: 0, ref: item.ref, cat: item.cat, cat2: item.cat2, pvp: item.pvp, qt: 1 }], (ofertes || []).filter(function (o) { return o.tipus === 'REBAIXA'; }), null, null);
+  return r.linies[0].unit;
+}
+function enOferta(item, ofertes) {
+  return (ofertes || []).some(function (o) {
+    if (o.tipus === 'PACK') return o.grups.some(function (g) { return g.indexOf(item.ref) >= 0; });
+    if (o.tipus === 'REBAIXA') return preuOferta(item, [o]) < item.pvp;
+    return false;
+  });
+}
+// ===== FI MOTOR =====
+
+/* ---------------------------------------------------------------- state */
+var S = { auth:null, nombre:'', compras:true, cat:[], pend:[], cart:[], filtro:'Todo', q:'', init:null, stack:[] };
+function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+function forget(k){ try{ localStorage.removeItem(k); }catch(e){} }
+var $ = function(s,el){ return (el||document).querySelector(s); };
+var view = $('#view'), overlay = $('#overlay'), cartbar = $('#cartbar');
+function eur(n){ return (Math.round((+n||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function toast(msg,err){ var t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, err?4200:2400); }
+var busyEl=null;
+function busy(on){ if(on&&!busyEl){ busyEl=document.createElement('div'); busyEl.className='busy'; busyEl.innerHTML='<div></div>'; document.body.appendChild(busyEl);} if(!on&&busyEl){ busyEl.remove(); busyEl=null; } }
+function run(p,ok){ busy(true); return p.then(function(r){ busy(false); return ok?ok(r):r; }).catch(function(e){ busy(false); toast(e.message||'Error',true); if(/PIN|Identifícate/.test(e.message||'')&&S.auth){ logout(); } throw e; }); }
+
+/* photos: Drive thumbnail, fallback to server, cached */
+var fotoCache = {};
+function fotoSrc(id,size){ if(!id) return ''; if(DEMO) return (window.DEMO_DATA.fotos||{})[id]||''; return fotoCache[id]||('https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(size||500)); }
+document.addEventListener('error',function(ev){
+  var img=ev.target; if(!img||img.tagName!=='IMG'||!img.dataset.fid||img.dataset.tried||DEMO) return;
+  img.dataset.tried='1'; var id=img.dataset.fid;
+  google.script.run.withSuccessHandler(function(d){ fotoCache[id]=d; img.src=d; }).api_foto(id);
+},true);
+function img(id,cls,alt){ return id ? '<img class="'+(cls||'')+'" data-fid="'+esc(id)+'" src="'+esc(fotoSrc(id))+'" alt="'+esc(alt||'')+'" loading="lazy">' : '<div class="'+(cls||'')+'" role="img" aria-label="Sin foto"></div>'; }
+
+/* ---------------------------------------------------------------- navigation */
+function go(name,arg,noPush){
+  if(!noPush && S.current) S.stack.push(S.current);
+  S.current={name:name,arg:arg};
+  closeSheet(); cartbar.hidden=true;
+  $('#btnBack').hidden = !S.auth || name==='home' || name==='login';
+  $('#btnWho').hidden = !S.auth;
+  $('#btnWho').textContent = S.nombre ? S.nombre.split(' ')[0]+' · salir' : '';
+  Views[name](arg); window.scrollTo(0,0);
+}
+$('#btnBack').onclick=function(){ var p=S.stack.pop(); if(p&&p.name!=='login') go(p.name,p.arg,true); else { S.stack=[]; go('home',null,true); } };
+$('#btnWho').onclick=function(){ openSheet('<div class="grab"></div><h2>¿Cerrar sesión?</h2><p class="muted">Se olvidará tu PIN en este móvil.</p><div class="row"><button class="btn line sm" data-x="no">Cancelar</button><button class="btn sm" data-x="si">Salir</button></div>',
+  function(sh){ sh.querySelector('[data-x=no]').onclick=closeSheet; sh.querySelector('[data-x=si]').onclick=function(){ logout(); }; }); };
+function logout(){ forget('cnn_auth'); forget('bt_ses'); S.auth=null; S.nombre=''; S.cart=[]; S.stack=[]; go('login',null,true); }
+
+function openSheet(html,bind){
+  overlay.innerHTML='<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-bar"><button type="button" class="sheet-back"><span aria-hidden="true">‹</span> Volver</button></div><div class="sheet-body">'+html+'</div></div></div>';
+  var scrim=overlay.firstChild; scrim.addEventListener('click',function(e){ if(e.target===scrim) closeSheet(); });
+  scrim.querySelector('.sheet-back').onclick=closeSheet;
+  if(bind) bind(scrim.querySelector('.sheet-body'));
+}
+function lightbox(ids,i){
+  if(!ids||!ids.length) return;
+  var el=document.createElement('div'); el.className='lb'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el);
+  function cerrar(){ el.remove(); document.removeEventListener('keydown',tecla); }
+  function mueve(d){ i=(i+d+ids.length)%ids.length; draw(); }
+  function tecla(e){ if(e.key==='Escape') cerrar(); if(e.key==='ArrowRight') mueve(1); if(e.key==='ArrowLeft') mueve(-1); }
+  function draw(){
+    el.innerHTML='<div class="lb-top"><span>'+(ids.length>1?(i+1)+' / '+ids.length:'')+'</span><button type="button" data-c>✕ Cerrar</button></div>'+
+      '<div class="lb-img">'+(ids.length>1?'<button type="button" class="lb-nav lb-prev" data-p aria-label="Anterior">‹</button>':'')+
+      '<img data-fid="'+esc(ids[i])+'" src="'+esc(fotoSrc(ids[i],1200))+'" alt="">'+
+      (ids.length>1?'<button type="button" class="lb-nav lb-next" data-n aria-label="Siguiente">›</button>':'')+'</div>'+
+      (ids.length>1?'<div class="lb-dots">'+ids.map(function(_,k){ return '<i class="'+(k===i?'on':'')+'"></i>'; }).join('')+'</div>':'');
+    el.querySelector('[data-c]').onclick=cerrar;
+    var p=el.querySelector('[data-p]'), n=el.querySelector('[data-n]'); if(p) p.onclick=function(){ mueve(-1); }; if(n) n.onclick=function(){ mueve(1); };
+  }
+  var x0=null;
+  el.addEventListener('touchstart',function(e){ x0=e.touches[0].clientX; },{passive:true});
+  el.addEventListener('touchend',function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>50&&ids.length>1) mueve(dx<0?1:-1); });
+  document.addEventListener('keydown',tecla);
+  draw();
+}
+
+function closeSheet(){ overlay.innerHTML=''; }
+
+/* ---------------------------------------------------------------- views */
+var Views = {};
+
+Views.login = function(){
+  $('#sub').textContent='Material del club';
+  var names=(S.init&&S.init.personal)||[];
+  view.innerHTML = (DEMO?'<div class="demo">Modo demostración: precios y stock inventados. Nada se guarda en el club. Usa el PIN <b>1234</b>.</div>':'')+
+    (S.init&&S.init.logo?img(S.init.logo,'logo-big','Escudo del club'):'')+
+    '<h1>¿Quién eres?</h1><p class="muted">Elige tu nombre. El PIN te lo da la junta.</p>'+
+    (names.length?'<div class="names">'+names.map(function(n){ return '<button class="name-btn" data-n="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>'
+      :'<div class="empty">Todavía no hay nadie dado de alta.<br>La junta debe añadir nombres y PIN en la hoja <b>App_Personal</b>.</div>');
+  view.querySelectorAll('[data-n]').forEach(function(b){ b.onclick=function(){ pinPad(b.dataset.n); }; });
+};
+
+function pinPad(nombre){
+  var pin='';
+  function draw(){
+    view.innerHTML='<h1>'+esc(nombre)+'</h1><p class="muted">Introduce tu PIN de 4 cifras</p>'+
+      '<div class="pin-dots">'+[0,1,2,3].map(function(i){ return '<i class="'+(i<pin.length?'on':'')+'"></i>'; }).join('')+'</div>'+
+      '<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(function(d){ return '<button data-d="'+d+'">'+d+'</button>'; }).join('')+
+      '<button class="ghost" data-a="back">Cambiar nombre</button><button data-d="0">0</button><button class="ghost" data-a="del" aria-label="Borrar">⌫</button></div>';
+    view.querySelectorAll('[data-d]').forEach(function(b){ b.onclick=function(){ if(pin.length<4){ pin+=b.dataset.d; draw(); if(pin.length===4) tryLogin(); } }; });
+    view.querySelector('[data-a=del]').onclick=function(){ pin=pin.slice(0,-1); draw(); };
+    view.querySelector('[data-a=back]').onclick=function(){ go('login',null,true); };
+  }
+  function tryLogin(){
+    var a={nombre:nombre,pin:pin};
+    run(api('api_login',a)).then(function(r){ setSession(a,r); store('cnn_auth',a); go('home',null,true); })
+      .catch(function(){ pin=''; draw(); });
+  }
+  draw();
+}
+function setSession(a,r){ S.auth=a; S.nombre=r.nombre; S.compras=r.compras; S.material=!!r.material; S.cat=r.catalogo||[]; S.pend=r.pendientes||[]; S.ncom=r.comandes||0; S.ofertes=r.ofertes||[]; S.dip=r.diposit||0; S.stack=[];
+  if(!DEMO) store('bt_ses',{nombre:a.nombre,r:r,t:Date.now()}); }
+
+Views.home = function(){
+  $('#sub').textContent='Hola, '+S.nombre.split(' ')[0];
+  var np=S.pend.length, deuda=S.pend.reduce(function(s,p){ return s+p.total; },0), nprue=S.pend.filter(function(p){ return p.estado==='En prueba'; }).length;
+  var bx=estocBaix(), besg=bx.filter(function(x){ return x.disp<=0; }).length;
+  view.innerHTML=(DEMO?'<div class="demo">Modo demostración: precios y stock inventados.</div>':'')+
+    (bx.length?'<button class="alerta" data-g="estoc"><span class="ico" aria-hidden="true">⚠️</span><span><b>Stock bajo · '+bx.length+(bx.length===1?' talla':' tallas')+'</b>'+
+      (besg?' · '+besg+' agotada'+(besg>1?'s':''):'')+'<br><span class="small">Toca para ver qué hay que pedir</span></span><span aria-hidden="true">›</span></button>':'')+
+    '<div class="tiles">'+
+      '<button class="tile primary" data-g="venta"><span class="ico" aria-hidden="true">🛍️</span><div><b>Nueva venta</b><br><span>Se lo lleva ahora: pagado, por pagar o a probar</span></div></button>'+
+      '<button class="tile" data-g="pend"><span class="ico" aria-hidden="true">⏳</span><div><b>Por cobrar'+(np?'<span class="count">'+np+'</span>':'')+'</b><br><span>'+(np?eur(deuda)+(nprue?' · '+nprue+' en prueba':''):'Todo cobrado')+'</span></div></button>'+
+      '<button class="tile" data-g="com"><span class="ico" aria-hidden="true">📦</span><div><b>Pedidos'+(S.ncom?'<span class="count">'+S.ncom+'</span>':'')+'</b><br><span>'+(S.ncom?'Por preparar · lo recoge otro día o lo elige la familia':'Lo recoge otro día o lo elige la familia')+'</span></div></button>'+
+      (S.material?'<button class="tile primary" data-g="entrada" style="min-height:96px;background:#DCE8FF;border-color:#8DB8FF"><span class="ico" aria-hidden="true">📦</span><div><b>Entrada de material</b><br><span style="color:#0B1D45">Ha llegado material: código, talla, unidades y lo que ha costado</span></div></button>':'')+
+      (S.compras?'<button class="tile" data-g="compra"><span class="ico" aria-hidden="true">🧾</span><div><b>Compra</b><br><span>Gastos del club (comida, desplazamientos…)</span></div></button>':'')+
+      (S.material?'<button class="tile" data-g="recompte"><span class="ico" aria-hidden="true">🧮</span><div><b>Recuento</b><br><span>Contar lo que hay y cuadrar el stock</span></div></button>':'')+
+      (S.material||S.compras?'<button class="tile" data-g="registre"><span class="ico" aria-hidden="true">📜</span><div><b>Registro</b><br><span>Todos los movimientos de stock</span></div></button>':'')+
+      '<button class="tile" data-g="material"><span class="ico" aria-hidden="true">🎒</span><div><b>Material personal'+(S.dip?'<span class="count" style="background:#7C3AED">'+S.dip+'</span>':'')+'</b><br><span>'+(S.dip?'Tienes '+S.dip+' ud'+(S.dip>1?'s.':'.')+' para vender':S.compras?'Lo que tienen entrenadores y monitores':'Lo que tienes del club')+'</span></div></button>'+
+      '<button class="tile" data-g="mios" '+(S.compras?'style="grid-column:1/-1;min-height:84px"':'')+'><span class="ico" aria-hidden="true">📋</span><div><b>Mis registros</b><br><span>Revisar o anular lo que has apuntado</span></div></button>'+
+    '</div>';
+  view.querySelectorAll('[data-g]').forEach(function(b){ b.onclick=function(){ go(b.dataset.g); }; });
+};
+
+/* ---------- venta */
+function vendibles(){ return S.cat.filter(function(i){ return i.vendible; }); }
+function stockTxt(i){ if(!i.tallas.length) return 'Sin tallas en inventario'; var t=i.tallas.reduce(function(s,x){ return s+Math.max(0,x.stock); },0); return t? t+' uds. · '+i.tallas.filter(function(x){return x.stock>0;}).map(function(x){return x.t;}).join(' '):'Sin stock registrado'; }
+Views.venta = function(arg){
+  S.modo=arg&&arg.prop?'prop':arg&&arg.pedido?'pedido':'venta'; S.propSel=S.propSel||[];
+  $('#sub').textContent=S.modo==='prop'?'Nueva propuesta':S.modo==='pedido'?'Nuevo pedido':'Nueva venta';
+  var cats=['Todo'].concat(vendibles().map(function(i){return i.cat;}).filter(function(c,i,a){return a.indexOf(c)===i;}));
+  view.innerHTML=(S.modo==='prop'?'<div class="pedbanner">✉️ <b>Propuesta.</b> Toca los artículos que quieres proponer (puedes elegir varios). La familia elegirá talla, unidades y forma de pago.</div>':'')+(S.modo==='pedido'?'<div class="pedbanner">📦 <b>Pedido para otra persona.</b> Elige los artículos y pulsa «Hacer pedido». Le llegará un correo con el detalle y el precio.</div>':'')+'<div class="search"><input id="q" type="search" placeholder="Buscar artículo o referencia" value="'+esc(S.q)+'" autocomplete="off"></div>'+
+    '<div class="chips" role="group" aria-label="Categorías">'+cats.map(function(c){ return '<button class="chip" aria-pressed="'+(c===S.filtro)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
+    '<div class="grid" id="grid"></div>';
+  $('#q').oninput=function(e){ S.q=e.target.value; drawGrid(); };
+  view.querySelectorAll('[data-c]').forEach(function(b){ b.onclick=function(){ S.filtro=b.dataset.c; view.querySelectorAll('[data-c]').forEach(function(x){ x.setAttribute('aria-pressed',x===b); }); drawGrid(); }; });
+  drawGrid(); drawCart();
+};
+function preuHtml(i){ var u=preuOferta(i,S.ofertes); return '<div class="pr">'+(u<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>'+eur(u):eur(i.pvp))+'</div>'; }
+function packsDe(i){ return (S.ofertes||[]).filter(function(o){ return o.tipus==='PACK'&&o.grups.some(function(g){ return g.indexOf(i.ref)>=0; }); }); }
+function drawGrid(){
+  var q=S.q.trim().toLowerCase();
+  var items=vendibles().filter(function(i){ return (S.filtro==='Todo'||i.cat===S.filtro)&&(!q||(i.nombre+' '+i.ref+' '+i.marca).toLowerCase().indexOf(q)>=0); });
+  var g=$('#grid'); if(!g) return;
+  if(!items.length){ g.innerHTML='<div class="empty" style="grid-column:1/-1">'+(vendibles().length?'No hay artículos con ese filtro.':'No hay artículos a la venta. En el inventario, el estado debe ser «En stock» o «Pedido».')+'</div>'; return; }
+  g.innerHTML=items.map(function(i){
+    var ok=i.pvp>0&&i.tallas.length;
+    var psel=S.modo==='prop'&&S.propSel.indexOf(i.ref)>=0;
+    return '<button class="card'+(ok?'':' off')+'" data-r="'+esc(i.ref)+'"'+(psel?' style="outline:4px solid #2F6FE4;outline-offset:-4px"':'')+'>'+img(i.fotos[0],'ph',i.nombre)+(i.fotos.length>1?'<span class="nfotos">📷 '+i.fotos.length+'</span>':'')+(i.pvp>0&&enOferta(i,S.ofertes)?'<span class="ofbadge">Oferta</span>':'')+
+      '<div class="bd">'+(psel?'<div class="small" style="color:#2F6FE4;font-weight:800">✓ EN LA PROPUESTA</div>':'')+'<div class="nm">'+esc(i.nombre)+'</div>'+
+      (i.pvp>0?preuHtml(i):'<span class="tag">Sin precio</span>')+
+      '<div class="st">'+esc(stockTxt(i))+'</div></div></button>';
+  }).join('');
+  g.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){
+    if(S.modo==='prop'){ var i=findItem(b.dataset.r); if(!(i.pvp>0&&i.tallas.length)){ toast('Este artículo no tiene precio o tallas',true); return; }
+      var k=S.propSel.indexOf(i.ref); if(k>=0) S.propSel.splice(k,1); else S.propSel.push(i.ref); drawGrid(); drawCart(); return; }
+    itemSheet(b.dataset.r); }; });
+}
+function findItem(ref){ return S.cat.filter(function(i){ return i.ref===ref; })[0]; }
+function itemSheet(ref){
+  var i=findItem(ref), sel=null, cant=1;
+  if(i.tallas.length===1) sel=i.tallas[0].sku;
+  function draw(sh){
+    var bloqueo = !(i.pvp>0) ? 'Este artículo no tiene precio en el inventario.' : (!i.tallas.length ? 'Este artículo no tiene tallas en la hoja «Stock por talla».' : '');
+    var t = i.tallas.filter(function(x){ return x.sku===sel; })[0];
+    sh.innerHTML='<div class="grab"></div>'+
+      '<div class="gallery">'+(i.fotos.length?i.fotos.map(function(f){ return img(f,'',i.nombre); }).join(''):'')+'</div>'+
+      (i.fotos.length?'<div class="zoomhint">Toca la foto para verla entera'+(i.fotos.length>1?' · desliza para ver las '+i.fotos.length:'')+'</div><div class="zoomhint" style="font-style:italic;opacity:.8">ℹ️ Imagen orientativa: el producto final puede variar en aspecto y color.</div>':'')+
+      '<div><div class="small muted">'+esc(i.ref)+(i.marca?' · '+esc(i.marca):'')+(i.color?' · '+esc(i.color):'')+'</div><h2>'+esc(i.nombre)+'</h2>'+
+      (i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'</div>'+
+      (bloqueo?'<div class="demo">'+bloqueo+'</div>':
+      '<div><div class="small" style="font-weight:600;margin-bottom:8px">Talla</div><div class="sizes">'+i.tallas.map(function(x){
+        return '<button class="size'+(x.stock<=0?' zero':'')+'" aria-pressed="'+(x.sku===sel)+'" data-s="'+esc(x.sku)+'"><b>'+esc(x.t)+'</b><small>'+(x.stock>0?x.stock+' uds.':'sin stock')+'</small></button>'; }).join('')+'</div></div>'+
+      '<div class="row"><div class="stepper"><button data-q="-1" aria-label="Menos">−</button><output>'+cant+'</output><button data-q="1" aria-label="Más">+</button></div>'+
+      '<div style="text-align:right"><div class="small muted">'+(preuOferta(i,S.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.ofertes))+' / ud.</div><div style="font:800 28px var(--display)">'+eur(preuOferta(i,S.ofertes)*cant)+'</div></div></div>'+
+      packsDe(i).map(function(o){ return '<div class="lnote">🏷️ Oferta: '+esc(o.nom)+'</div>'; }).join('')+
+      (t&&t.stock<cant?'<div class="small" style="color:var(--warn)">El inventario indica '+Math.max(0,t.stock)+' uds. de esta talla. Puedes venderlo igualmente; la junta revisará el stock.</div>':'')+
+      '<button class="btn sun" data-add '+(sel?'':'disabled')+'>'+(sel?'Añadir a la venta':'Elige una talla')+'</button>');
+    sh.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ sel=b.dataset.s; draw(sh); }; });
+    sh.querySelectorAll('.gallery img').forEach(function(im,k){ im.onclick=function(){ lightbox(i.fotos,k); }; });
+    sh.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ cant=Math.max(1,Math.min(99,cant+(+b.dataset.q))); draw(sh); }; });
+    var add=sh.querySelector('[data-add]'); if(add) add.onclick=function(){
+      var ex=S.cart.filter(function(l){ return l.sku===sel; })[0];
+      if(ex) ex.cant+=cant; else S.cart.push({sku:sel,cant:cant,ref:i.ref});
+      closeSheet(); drawCart(); toast('Añadido: '+cant+' × '+i.nombre);
+    };
+  }
+  openSheet('',function(sh){ draw(sh); });
+}
+function lineInfo(l){ var i=findItem(l.ref); var t=i&&i.tallas.filter(function(x){ return x.sku===l.sku; })[0]; return {i:i,t:t,tot:(i?i.pvp:0)*l.cant}; }
+function manualObj(){ var m=S.manual; if(!m||!m.on||!(+String(m.valor).replace(',','.')>0)) return null; var v=+String(m.valor).replace(',','.'); return m.tipo==='%'?{pct:Math.min(100,v),motiu:m.motiu}:{eur:v,motiu:m.motiu}; }
+function calcCart(){ return calculaOfertes(S.cart.map(function(l,k){ var i=findItem(l.ref); return {k:k,ref:l.ref,cat:i.cat,pvp:i.pvp,qt:l.cant}; }),S.ofertes||[],S.codi||null,manualObj()); }
+function cartTotal(){ return calcCart().total; }
+function drawCart(){
+  if(S.modo==='prop'&&S.current.name==='venta'){
+    if(!S.propSel.length){ cartbar.hidden=true; return; }
+    cartbar.hidden=false; cartbar.innerHTML='<button class="btn sun" id="btnCart"><span>'+S.propSel.length+' art.</span><span>Enviar propuesta ›</span></button>';
+    $('#btnCart').onclick=checkoutProp; return; }
+  if(!S.cart.length||S.current.name!=='venta'){ cartbar.hidden=true; return; }
+  var n=S.cart.reduce(function(s,l){ return s+l.cant; },0);
+  cartbar.hidden=false;
+  cartbar.innerHTML='<button class="btn sun" id="btnCart"><span>'+n+' art. · '+(S.modo==='pedido'?'Hacer pedido':'Cobrar')+'</span><span>'+eur(cartTotal())+'</span></button>';
+  $('#btnCart').onclick=S.modo==='pedido'?checkoutPedido:checkout;
+}
+function checkout(){
+  var f={comprador:'',nadador:true,estado:'Pagado',medio:'',notas:'',dip:false};
+  var medios=(S.init&&S.init.mediosPago)||['Efectivo','Tarjeta (datáfono)','Transferencia'];
+  function draw(sh){
+    if(!S.cart.length){ closeSheet(); drawCart(); return; }
+    var c=calcCart(), M=S.manual||(S.manual={on:false,tipo:'%',valor:'',motiu:''});
+    sh.innerHTML='<div class="grab"></div><h2>Resumen de la venta</h2><div class="lines">'+S.cart.map(function(l,k){
+      var x=lineInfo(l), li=c.linies[k];
+      return '<div class="line">'+img(x.i.fotos[0],'',x.i.nombre)+'<div><div class="t">'+esc(x.i.nombre)+'</div><div class="s">Talla '+esc(x.t?x.t.t:'')+' · '+(li.unit<li.pvp?'<span class="old">'+eur(li.pvp)+'</span>':'')+eur(li.unit)+'</div>'+
+        (li.notes.length?'<div class="lnote">🏷️ '+esc(li.notes.join(' · '))+'</div>':'')+'</div>'+
+        '<div style="text-align:right"><div class="mini"><button data-k="'+k+'" data-q="-1" aria-label="Menos">−</button><output>'+l.cant+'</output><button data-k="'+k+'" data-q="1" aria-label="Más">+</button></div><div class="s" style="margin-top:4px">'+eur(li.total)+'</div></div></div>';
+    }).join('')+'</div>'+
+    (c.descomptes.length?'<div class="sub-row"><span>Subtotal</span><span>'+eur(c.subtotal)+'</span></div>'+c.descomptes.map(function(d){ return '<div class="desc-row"><span>🏷️ '+esc(d.nom)+'</span><span>−'+eur(d.imp)+'</span></div>'; }).join(''):'')+
+    '<div class="total"><span class="muted">Total a cobrar</span><b>'+eur(c.total)+'</b></div>'+
+    (S.codi&&!c.descomptes.some(function(d){ return d.tipus==='CODI'; })?'<div class="small muted">El código '+esc(S.codi.codi)+' no se aplica a estos artículos (los de un pack ya tienen su descuento).</div>':'')+
+    (S.codi?'<div class="codechip"><span>Código '+esc(S.codi.codi)+' · '+esc(S.codi.nom)+'</span><button id="fCodX" aria-label="Quitar código">✕</button></div>':
+      '<div class="codebox"><input id="fCod" placeholder="¿Código de descuento?" autocomplete="off"><button class="btn sm line" id="fCodOk">Aplicar</button></div>')+
+    (M.on?'<div class="item" style="gap:10px"><div class="row"><b style="font-size:15px">Descuento manual</b><button class="btn xs line" id="fManX">Quitar</button></div>'+
+      '<div class="seg"><button data-mt="%" aria-pressed="'+(M.tipo==='%')+'">%</button><button data-mt="€" aria-pressed="'+(M.tipo==='€')+'">€</button></div>'+
+      '<label class="f">'+(M.tipo==='%'?'Porcentaje':'Importe en euros')+'<input id="fManV" inputmode="decimal" value="'+esc(M.valor)+'" placeholder="'+(M.tipo==='%'?'Ej.: 10':'Ej.: 5')+'"></label>'+
+      '<label class="f">Motivo (obligatorio)<input id="fManM" value="'+esc(M.motiu)+'" placeholder="Ej.: prenda con una pequeña tara"></label></div>'
+      :'<button class="btn xs line" style="align-self:flex-start" id="fManOn">+ Descuento manual</button>')+
+    '<label class="f">¿A quién se vende?<input id="fComp" value="'+esc(f.comprador)+'" placeholder="Ej.: Mare de la Júlia López" autocomplete="off"></label>'+
+    '<label class="check"><input type="checkbox" id="fNad" '+(f.nadador?'checked':'')+'> Es para un nadador/a del club</label>'+
+    '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Cómo queda?</div><div class="seg"><button data-e="Pagado" aria-pressed="'+(f.estado==='Pagado')+'">Pagado ahora</button><button data-e="Pendiente" aria-pressed="'+(f.estado==='Pendiente')+'">Por pagar</button><button data-e="En prueba" aria-pressed="'+(f.estado==='En prueba')+'">Se lo lleva a probar</button></div></div>'+
+    (f.estado==='En prueba'?'<div class="small" style="color:var(--warn)">Añade <b>todas</b> las tallas que se lleva (ej.: 3 bañadores 10, 12 y 14). Después, en «Por cobrar», marcarás las que devuelve y cobrarás la que se queda.</div>':
+     f.estado==='Pagado'?'<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Cómo ha pagado?</div><div class="chips" style="flex-wrap:wrap">'+medios.map(function(m){ return '<button class="chip" data-m="'+esc(m)+'" aria-pressed="'+(m===f.medio)+'">'+esc(m)+'</button>'; }).join('')+'</div>'+
+       (f.medio==='Transferencia'?'<div class="small" style="color:var(--warn);margin-top:6px">Quedará en «Por cobrar» como <b>transferencia pendiente</b> hasta que llegue al banco. Dile que ponga como concepto el código de la venta (te lo enseño al registrar).</div>':'')+'</div>':
+      '<div class="small" style="color:var(--warn)">Quedará en «Por cobrar» hasta que alguien registre el pago.</div>')+
+    '<label class="f">Notas (opcional)<input id="fNot" value="'+esc(f.notas)+'" placeholder="Ej.: paga el viernes"></label>'+
+    (S.dip?'<label class="check" style="background:#F3EEFF;border-radius:10px;padding:8px 10px"><input type="checkbox" id="fDip" '+(f.dip?'checked':'')+'> 🎒 Lo vendo de <b>mi material</b> (lo que el club me dejó para vender)</label>':'')+
+    '<button class="btn sun" id="fOk">'+(f.estado==='En prueba'?'Registrar prueba · '+S.cart.reduce(function(s,l){ return s+l.cant; },0)+' uds.':f.estado==='Pendiente'?'Registrar por pagar · '+eur(cartTotal()):'Registrar venta pagada · '+eur(cartTotal()))+'</button>';
+    function keep(){ f.comprador=$('#fComp',sh).value; f.nadador=$('#fNad',sh).checked; f.notas=$('#fNot',sh).value; if($('#fDip',sh)) f.dip=$('#fDip',sh).checked;
+      if($('#fManV',sh)){ M.valor=$('#fManV',sh).value; M.motiu=$('#fManM',sh).value; } }
+    var cOk=$('#fCodOk',sh); if(cOk) cOk.onclick=function(){ keep(); var v=$('#fCod',sh).value.trim(); if(!v){ toast('Escribe el código',true); return; }
+      run(api('api_codi',S.auth,v)).then(function(o){ S.codi=o; toast('Código aplicado: '+o.nom); draw(sh); drawCart(); }).catch(function(){}); };
+    var cX=$('#fCodX',sh); if(cX) cX.onclick=function(){ keep(); S.codi=null; draw(sh); drawCart(); };
+    var mOn=$('#fManOn',sh); if(mOn) mOn.onclick=function(){ keep(); M.on=true; draw(sh); };
+    var mX=$('#fManX',sh); if(mX) mX.onclick=function(){ keep(); M.on=false; M.valor=''; M.motiu=''; draw(sh); drawCart(); };
+    sh.querySelectorAll('[data-mt]').forEach(function(b){ b.onclick=function(){ keep(); M.tipo=b.dataset.mt; draw(sh); drawCart(); }; });
+    var mV=$('#fManV',sh); if(mV) mV.onchange=function(){ keep(); draw(sh); drawCart(); };
+    sh.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ keep(); var l=S.cart[+b.dataset.k]; l.cant+= +b.dataset.q; if(l.cant<1) S.cart.splice(+b.dataset.k,1); drawCart(); draw(sh); }; });
+    sh.querySelectorAll('[data-e]').forEach(function(b){ b.onclick=function(){ keep(); f.estado=b.dataset.e; draw(sh); }; });
+    sh.querySelectorAll('[data-m]').forEach(function(b){ b.onclick=function(){ keep(); f.medio=b.dataset.m; draw(sh); }; });
+    $('#fOk',sh).onclick=function(){
+      keep();
+      if(!f.comprador.trim()){ toast('Escribe a quién se vende',true); $('#fComp',sh).focus(); return; }
+      if(f.estado==='Pagado'&&!f.medio){ toast('Elige cómo ha pagado',true); return; }
+      var mo=manualObj(); if(M.on&&mo&&!String(M.motiu||'').trim()){ toast('Escribe el motivo del descuento manual',true); return; }
+      var payload={lineas:S.cart.map(function(l){ return {sku:l.sku,cant:l.cant}; }),comprador:f.comprador,nadador:f.nadador,estado:f.estado,medio:f.medio,notas:f.notas,
+        codi:S.codi?S.codi.codi:'',manual:mo,diposit:!!f.dip};
+      var uds=S.cart.reduce(function(s,l){ return s+l.cant; },0);
+      run(api('api_venta',S.auth,payload)).then(function(r){ if(f.dip) S.dip=Math.max(0,S.dip-uds); S.cat=r.catalogo; S.pend=r.pendientes; S.cart=[]; S.codi=null; S.manual=null; go('ok',{venta:r,comprador:f.comprador,medio:f.medio}); });
+    };
+  }
+  openSheet('',function(sh){ draw(sh); });
+}
+/* ---------- propuesta: el club elige artículos, la familia elige talla, unidades y pago */
+function buscaHtml(f){
+  return f.insc?'<div class="item" style="gap:4px;border-color:#8DB8FF;background:#F3F7FF"><div class="row"><b>✓ '+esc(f.insc.ned)+'</b><button class="btn xs line" id="oInsX">Cambiar</button></div>'+
+      '<div class="small muted">De las inscripciones'+(f.insc.tut?' · '+esc(f.insc.tut):'')+'<br>📧 '+esc(f.insc.mail||'sin correo')+' · 📞 '+esc(f.insc.tel||'sin teléfono')+'</div></div>'
+    :'<label class="f">🔎 Buscar nadador/a en las inscripciones<input id="oQ" value="'+esc(f.q||'')+'" placeholder="Escribe 3 letras del nombre o apellido" autocomplete="off"></label><div id="oRes" class="list" style="gap:6px"></div>'+
+     '<div class="small muted">Si no está inscrito/a, rellena los datos a mano:</div>';
+}
+function bindBusca(sh,f,keep,redraw){
+  var t=null, oq=$('#oQ',sh);
+  if(oq) oq.oninput=function(){ clearTimeout(t); var v=oq.value, res=$('#oRes',sh); f.q=v;
+    if(v.trim().length<3){ res.innerHTML=''; return; }
+    t=setTimeout(function(){ res.innerHTML='<div class="small muted">Buscando…</div>';
+      api('api_buscaInscrit',S.auth,v).then(function(ls){ if(oq.value!==v) return;
+        res.innerHTML=ls.length?ls.map(function(r,i){ return '<button class="item" style="text-align:left;gap:2px" data-i="'+i+'"><b>'+esc(r.ned)+'</b><span class="small muted">'+(r.tut?esc(r.tut)+' · ':'')+esc(r.mail||'sin correo')+'</span></button>'; }).join('')
+          :'<div class="small muted">No hay nadie con «'+esc(v)+'» en las inscripciones.</div>';
+        res.querySelectorAll('[data-i]').forEach(function(b){ b.onclick=function(){ keep(); var r=ls[+b.dataset.i]; f.insc=r; f.ned=r.ned; if(!String(f.nom||'').trim()) f.nom=r.tut||('Família de '+r.ned); redraw(); }; });
+      }).catch(function(e){ res.innerHTML='<div class="small" style="color:var(--bad)">'+esc(e.message)+'</div>'; });
+    },350); };
+  var ix=$('#oInsX',sh); if(ix) ix.onclick=function(){ keep(); f.insc=null; f.nom=''; f.ned=''; redraw(); };
+}
+/* ---------- avisar la família: WhatsApp amb un toc, copiar o correu */
+function copiaText(t){
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ toast('Mensaje copiado'); },function(){ copiaVell(t); }); return; } }catch(e){}
+  copiaVell(t);
+}
+function copiaVell(t){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); toast('Mensaje copiado'); }catch(e){ toast('No se ha podido copiar',true); } ta.remove(); }
+function blocMissatge(r,ambCorreu){
+  var fam='https://api.whatsapp.com/send?'+(r.tel?'phone='+r.tel+'&':'')+'text='+encodeURIComponent(r.text), w=r.wa||{club:'34722411723',directe:false};
+  // Via el club: s'envia al WhatsApp del club un enllaç que obre el xat amb la família amb el missatge ja escrit
+  var perClub='📨 Para enviar a: '+(r.dest||'la familia')+(r.tel?' (+'+r.tel+')':'')+'\nTotal: '+eur(r.total||0)+'\n\n👉 Toca el enlace para abrir el chat con la familia con el mensaje ya escrito y pulsa enviar:\n'+fam;
+  var club='https://api.whatsapp.com/send?phone='+w.club+'&text='+encodeURIComponent(perClub);
+  var bClub='<a class="btn '+(w.directe?'line':'sun')+'" href="'+esc(club)+'" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">📲 Pasarlo al WhatsApp del club</a>';
+  var bDir='<a class="btn '+(w.directe?'sun':'line')+'" href="'+esc(fam)+'" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">📱 Enviar directamente a la familia'+(r.tel?'':' (elegirás el contacto)')+'</a>';
+  return '<div class="small" style="font-weight:600;margin-top:4px">Mensaje (en catalán)</div>'+
+    '<div style="white-space:pre-wrap;background:#F3F4F6;border-radius:10px;padding:10px 12px;font-size:14px;max-height:220px;overflow:auto">'+esc(r.text)+'</div>'+
+    (w.directe?bDir+bClub:bClub+bDir)+
+    '<button class="btn line" id="avCp">📋 Copiar el mensaje</button>'+
+    (ambCorreu?'<button class="btn line" id="avMl" '+(r.mail?'':'disabled')+'>✉️ Enviar por correo'+(r.mail?' a '+esc(r.mail):' (no hay correo)')+'</button>':'')+
+    '<div class="small muted">'+(w.directe?'«Enviar directamente» sale del WhatsApp que tengas en el móvil: elige el del club si lo tienes vinculado.':
+      '«Pasarlo al WhatsApp del club» manda al número del club un enlace: quien tenga el móvil del club solo tiene que tocarlo y pulsar enviar, y la familia lo recibe desde el número oficial.')+'</div>';
+}
+function avisarVenda(p){
+  var f={nom:'',tel:'',mail:'',insc:null,q:''}, r=null;
+  var nrm=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); };
+  // Altres vendes pendents de la mateixa persona: s'hi poden afegir per enviar un sol missatge
+  var germanes=(S.pend||[]).filter(function(x){ return x.id!==p.id&&nrm(x.comprador)===nrm(p.comprador); }), sel={}; sel[p.id]=true; germanes.forEach(function(x){ sel[x.id]=true; });
+  function ids(){ return [p.id].concat(germanes.filter(function(x){ return sel[x.id]; }).map(function(x){ return x.id; })); }
+  function total(){ return [p].concat(germanes).filter(function(x){ return sel[x.id]; }).reduce(function(s2,x){ return s2+x.total; },0); }
+  function draw(sh){
+    sh.innerHTML='<div class="grab"></div><h2>Avisar a la familia</h2>'+
+      '<div class="small muted">'+esc(p.comprador)+' · <b>'+eur(total())+'</b> pendiente · '+(ids().length>1?ids().length+' ventas':'venta '+esc(p.id))+'</div>'+
+      (germanes.length?'<div class="item" style="gap:6px;background:#FFFBEA;border-color:#F5C400"><div class="small"><b>'+esc(p.comprador)+'</b> tiene más ventas pendientes. Se envían en un solo mensaje:</div>'+
+        [p].concat(germanes).map(function(x){ return '<label class="check"><input type="checkbox" data-sv="'+esc(x.id)+'" '+(sel[x.id]?'checked':'')+(x.id===p.id?' disabled':'')+'> '+esc(x.fecha)+' · '+eur(x.total)+' · '+x.items.map(function(l){ return l.cant+'× '+esc(l.art); }).join(', ')+'</label>'; }).join('')+'</div>':'')+
+      buscaHtml(f)+
+      (f.insc?'':'<label class="f">Teléfono (WhatsApp)<input id="oTel" type="tel" inputmode="tel" value="'+esc(f.tel)+'"></label><label class="f">Correo <span class="muted small">(opcional)</span><input id="oMail" type="email" value="'+esc(f.mail)+'"></label>')+
+      '<input id="oNom" type="hidden" value="'+esc(f.nom)+'">'+
+      (r?blocMissatge(r,true):'<button class="btn sun" id="avPrep">Preparar el mensaje</button>');
+    function keep(){ if(!f.insc){ var t=$('#oTel',sh), m=$('#oMail',sh), q=$('#oQ',sh); if(t) f.tel=t.value; if(m) f.mail=m.value; if(q) f.q=q.value; } f.nom=$('#oNom',sh).value; }
+    bindBusca(sh,f,keep,function(){ r=null; prep(); });
+    var b=$('#avPrep',sh); if(b) b.onclick=function(){ keep(); prep(); };
+    sh.querySelectorAll('[data-sv]').forEach(function(b){ b.onchange=function(){ keep(); sel[b.dataset.sv]=b.checked; r=null; draw(sh); }; });
+    function prep(){ api('api_avisVenda',S.auth,ids(),{insc:f.insc?f.insc.k:null,tel:f.insc?'':f.tel,mail:f.insc?'':f.mail,nom:f.insc?(f.insc.tut||''):f.nom}).then(function(x){ r=x; draw(sh); }).catch(function(e){ toast(e.message,true); }); }
+    var cp=$('#avCp',sh); if(cp) cp.onclick=function(){ copiaText(r.text); };
+    var ml=$('#avMl',sh); if(ml) ml.onclick=function(){ run(api('api_correuVenda',S.auth,ids(),{insc:f.insc?f.insc.k:null,mail:f.insc?'':f.mail,nom:f.insc?(f.insc.tut||''):f.nom})).then(function(x){ toast('Correo enviado a '+x.mail); }); };
+  }
+  openSheet('',function(sh){ draw(sh); });
+}
+function avisarComanda(c){
+  openSheet('',function(sh){
+    sh.innerHTML='<div class="grab"></div><h2>WhatsApp a '+esc(c.nom)+'</h2><div class="empty">Preparando…</div>';
+    api('api_avisComanda',S.auth,c.num).then(function(r){
+      sh.innerHTML='<div class="grab"></div><h2>WhatsApp a '+esc(c.nom)+'</h2><div class="small muted">Pedido '+esc(c.num)+' · '+eur(c.total)+'</div>'+blocMissatge(r,false);
+      $('#avCp',sh).onclick=function(){ copiaText(r.text); };
+    }).catch(function(e){ sh.innerHTML='<div class="grab"></div><div class="empty">'+esc(e.message)+'</div>'; });
+  });
+}
+function checkoutProp(){
+  var f={nom:'',mail:'',ned:'',missatge:'',insc:null,q:''};
+  function draw(sh){
+    if(!S.propSel.length){ closeSheet(); drawCart(); return; }
+    sh.innerHTML='<div class="grab"></div><h2>Enviar propuesta</h2>'+
+      '<p class="small muted" style="margin:0">La familia recibirá un correo con un enlace a la botiga donde solo verá estos artículos. Allí elegirá talla, unidades y forma de pago, y se convertirá en un pedido normal.</p>'+
+      '<div class="lines">'+S.propSel.map(function(ref,k){ var i=findItem(ref);
+        return '<div class="line">'+img(i.fotos[0],'',i.nombre)+'<div><div class="t">'+esc(i.nombre)+'</div><div class="s">'+eur(preuOferta(i,S.ofertes))+' · '+esc(stockTxt(i))+'</div></div>'+
+          '<div style="text-align:right"><button class="btn xs line" data-x="'+k+'">Quitar</button></div></div>'; }).join('')+'</div>'+
+      buscaHtml(f)+
+      '<label class="f">Nombre de la familia *<input id="oNom" value="'+esc(f.nom)+'" placeholder="Ej.: Joan Puig (padre de Pol)" autocomplete="off"></label>'+
+      (f.insc?'':'<label class="f">Correo electrónico *<input id="oMail" type="email" value="'+esc(f.mail)+'" placeholder="a donde enviamos la propuesta"></label>'+
+        '<label class="f">Nadador/a <span class="muted small">(opcional)</span><input id="oNed" value="'+esc(f.ned)+'"></label>')+
+      '<label class="f">Mensaje para la familia <span class="muted small">(opcional, en catalán)</span><textarea id="oMsg" rows="2" placeholder="Ex.: Hola! Aquests són els gorros que tenim. Tria el que més t\'agradi.">'+esc(f.missatge)+'</textarea></label>'+
+      '<button class="btn sun" id="oOk">Enviar propuesta por correo</button>';
+    function keep(){ f.nom=$('#oNom',sh).value; if(!f.insc){ f.mail=$('#oMail',sh).value; f.ned=$('#oNed',sh).value; var q=$('#oQ',sh); if(q) f.q=q.value; } f.missatge=$('#oMsg',sh).value; }
+    bindBusca(sh,f,keep,function(){ draw(sh); });
+    sh.querySelectorAll('[data-x]').forEach(function(b){ b.onclick=function(){ keep(); S.propSel.splice(+b.dataset.x,1); drawCart(); draw(sh); }; });
+    $('#oOk',sh).onclick=function(){
+      keep();
+      if(f.nom.trim().length<3){ toast('Escribe el nombre',true); return; }
+      if(!f.insc&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.mail.trim())){ toast('Revisa el correo',true); return; }
+      if(f.insc&&!f.insc.teMail){ toast('En la inscripción no hay correo: pulsa «Cambiar» y escríbelo a mano',true); return; }
+      run(api('api_proposta',S.auth,{refs:S.propSel.slice(),nom:f.nom,mail:f.insc?'':f.mail.trim(),ned:f.ned,insc:f.insc?f.insc.k:null,missatge:f.missatge}))
+        .then(function(r){ var n=S.propSel.length; S.propSel=[]; go('okprop',{r:r,nom:f.nom,n:n}); });
+    };
+  }
+  openSheet('',function(sh){ draw(sh); });
+}
+Views.okprop=function(a){
+  $('#sub').textContent='Propuesta enviada';
+  view.innerHTML='<div class="done"><div class="badge" aria-hidden="true">✉️</div><div class="muted">Propuesta para '+esc(a.nom)+'</div>'+
+    '<div class="big" style="font-size:30px">'+a.n+(a.n===1?' artículo':' artículos')+'</div>'+
+    '<p class="small" style="margin:0">Correo enviado a <b>'+esc(a.r.mail)+'</b>. El enlace caduca el '+esc(a.r.caduca)+'.<br>Cuando elija, te llegará el aviso y el pedido aparecerá en «Pedidos» como Nuevo.</p></div>'+
+    '<button class="btn sun" id="toCom">Ver pedidos</button><button class="btn line" id="home">Inicio</button>';
+  $('#toCom').onclick=function(){ S.stack=[]; S.current={name:'home'}; go('com'); };
+  $('#home').onclick=function(){ S.stack=[]; go('home',null,true); };
+};
+function checkoutPedido(){
+  var f={nom:'',tel:'',mail:'',ned:'',pag:'',notas:'',avisar:true,insc:null,q:''}, tBusca=null;
+  var medios=((S.init&&S.init.mediosPago)||[]).filter(function(m){ return m!=='Transferencia'||(S.init&&S.init.transf); });
+  function draw(sh){
+    if(!S.cart.length){ closeSheet(); drawCart(); return; }
+    var c=calcCart();
+    sh.innerHTML='<div class="grab"></div><h2>Nuevo pedido</h2><div class="lines">'+S.cart.map(function(l,k){
+      var x=lineInfo(l), li=c.linies[k];
+      return '<div class="line">'+img(x.i.fotos[0],'',x.i.nombre)+'<div><div class="t">'+esc(x.i.nombre)+'</div><div class="s">Talla '+esc(x.t?x.t.t:'')+' · '+(li.unit<li.pvp?'<span class="old">'+eur(li.pvp)+'</span>':'')+eur(li.unit)+'</div>'+
+        (li.notes.length?'<div class="lnote">🏷️ '+esc(li.notes.join(' · '))+'</div>':'')+'</div>'+
+        '<div style="text-align:right"><div class="mini"><button data-k="'+k+'" data-q="-1" aria-label="Menos">−</button><output>'+l.cant+'</output><button data-k="'+k+'" data-q="1" aria-label="Más">+</button></div><div class="s" style="margin-top:4px">'+eur(li.total)+'</div></div></div>';
+    }).join('')+'</div>'+
+    (c.descomptes.length?'<div class="sub-row"><span>Subtotal</span><span>'+eur(c.subtotal)+'</span></div>'+c.descomptes.map(function(d){ return '<div class="desc-row"><span>🏷️ '+esc(d.nom)+'</span><span>−'+eur(d.imp)+'</span></div>'; }).join(''):'')+
+    '<div class="total"><span class="muted">Total del pedido</span><b>'+eur(c.total)+'</b></div>'+
+    (f.insc?'<div class="item" style="gap:4px;border-color:#8DB8FF;background:#F3F7FF"><div class="row"><b>✓ '+esc(f.insc.ned)+'</b><button class="btn xs line" id="oInsX">Cambiar</button></div>'+
+        '<div class="small muted">De las inscripciones'+(f.insc.tut?' · '+esc(f.insc.tut):'')+'<br>📧 '+esc(f.insc.mail||'sin correo')+' · 📞 '+esc(f.insc.tel||'sin teléfono')+'</div></div>'
+      :'<label class="f">🔎 Buscar nadador/a en las inscripciones<input id="oQ" value="'+esc(f.q)+'" placeholder="Escribe 3 letras del nombre o apellido" autocomplete="off"></label><div id="oRes" class="list" style="gap:6px"></div>'+
+       '<div class="small muted">Si no está inscrito/a, rellena los datos a mano:</div>')+
+    '<label class="f">Nombre y apellidos de quien lo pide *<input id="oNom" value="'+esc(f.nom)+'" placeholder="Ej.: Joan Puig (padre de Pol)" autocomplete="off"></label>'+
+    (f.insc?'':'<label class="f">Teléfono *<input id="oTel" type="tel" inputmode="tel" value="'+esc(f.tel)+'"></label>'+
+    '<label class="f">Correo electrónico *<input id="oMail" type="email" value="'+esc(f.mail)+'" placeholder="le llegará el resumen con los precios"></label>'+
+    '<label class="f">Nadador/a <span class="muted small">(opcional)</span><input id="oNed" value="'+esc(f.ned)+'"></label>')+
+    '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Cómo pagará? *</div><div class="chips" style="flex-wrap:wrap">'+medios.map(function(m){ return '<button class="chip" data-m="'+esc(m)+'" aria-pressed="'+(m===f.pag)+'">'+esc(m)+'</button>'; }).join('')+'</div>'+
+      (f.pag==='Transferencia'?'<div class="small muted" style="margin-top:6px">En el correo le llegará el número de cuenta y el concepto (el código del pedido).</div>':'')+'</div>'+
+    '<label class="f">Comentario <span class="muted small">(opcional)</span><input id="oNot" value="'+esc(f.notas)+'" placeholder="Ej.: lo recoge el sábado"></label>'+
+    '<label class="check"><input type="checkbox" id="oAv" '+(f.avisar?'checked':'')+'> Enviarle un correo con el detalle y el precio</label>'+
+    '<div class="small muted">Las unidades quedan reservadas. Lo verás en «Pedidos» como Nuevo: después «Preparar» (día y hora) y «Entregar y cobrar».</div>'+
+    '<button class="btn sun" id="oOk">Crear pedido'+(f.avisar?' y enviar correo':'')+' · '+eur(c.total)+'</button>';
+    function keep(){ f.nom=$('#oNom',sh).value; if(!f.insc){ f.tel=$('#oTel',sh).value; f.mail=$('#oMail',sh).value; f.ned=$('#oNed',sh).value; f.q=$('#oQ',sh).value; } f.notas=$('#oNot',sh).value; f.avisar=$('#oAv',sh).checked; }
+    var oq=$('#oQ',sh); if(oq) oq.oninput=function(){ clearTimeout(tBusca); var v=oq.value, res=$('#oRes',sh); f.q=v;
+      if(v.trim().length<3){ res.innerHTML=''; return; }
+      tBusca=setTimeout(function(){ res.innerHTML='<div class="small muted">Buscando…</div>';
+        api('api_buscaInscrit',S.auth,v).then(function(ls){ if(oq.value!==v) return;
+          res.innerHTML=ls.length?ls.map(function(r,i){ return '<button class="item" style="text-align:left;gap:2px" data-i="'+i+'"><b>'+esc(r.ned)+'</b><span class="small muted">'+(r.tut?esc(r.tut)+' · ':'')+esc(r.mail||'sin correo')+'</span></button>'; }).join('')
+            :'<div class="small muted">No hay nadie con «'+esc(v)+'» en las inscripciones.</div>';
+          res.querySelectorAll('[data-i]').forEach(function(b){ b.onclick=function(){ keep(); var r=ls[+b.dataset.i]; f.insc=r; f.ned=r.ned; if(!f.nom.trim()) f.nom=r.tut||('Família de '+r.ned); draw(sh); }; });
+        }).catch(function(e){ res.innerHTML='<div class="small" style="color:var(--bad)">'+esc(e.message)+'</div>'; });
+      },350); };
+    var ix=$('#oInsX',sh); if(ix) ix.onclick=function(){ keep(); f.insc=null; f.nom=''; f.ned=''; draw(sh); };
+    sh.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ keep(); var l=S.cart[+b.dataset.k]; l.cant+= +b.dataset.q; if(l.cant<1) S.cart.splice(+b.dataset.k,1); drawCart(); draw(sh); }; });
+    sh.querySelectorAll('[data-m]').forEach(function(b){ b.onclick=function(){ keep(); f.pag=b.dataset.m; draw(sh); }; });
+    $('#oAv',sh).onchange=function(){ keep(); draw(sh); };
+    $('#oOk',sh).onclick=function(){
+      keep();
+      if(f.nom.trim().length<3){ toast('Escribe el nombre',true); return; }
+      if(!f.insc&&f.tel.replace(/\D/g,'').length<9){ toast('Revisa el teléfono',true); return; }
+      if(!f.insc&&f.avisar&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.mail.trim())){ toast('Revisa el correo',true); return; }
+      if(f.insc&&f.avisar&&!f.insc.teMail){ toast('En la inscripción no hay correo: pulsa «Cambiar» y escríbelo a mano',true); return; }
+      if(!f.pag){ toast('Elige cómo pagará',true); return; }
+      run(api('api_comandaInterna',S.auth,{lineas:S.cart.map(function(l){ return {sku:l.sku,cant:l.cant}; }),nom:f.nom,tel:f.insc?'':f.tel,mail:f.insc?'':f.mail.trim(),ned:f.ned,insc:f.insc?f.insc.k:null,pag:f.pag,notas:f.notas,avisar:f.avisar,codi:S.codi?S.codi.codi:''}))
+        .then(function(r){ S.cat=r.catalogo; S.cart=[]; S.codi=null; S.manual=null; S.ncom=(S.ncom||0)+1; go('okp',{r:r,f:f}); });
+    };
+  }
+  openSheet('',function(sh){ draw(sh); });
+}
+Views.okp=function(a){
+  $('#sub').textContent='Pedido creado';
+  view.innerHTML='<div class="done"><div class="badge" aria-hidden="true">✓</div><div class="muted">Pedido para '+esc(a.f.nom)+'</div>'+
+    '<div class="big">'+eur(a.r.total)+'</div><div class="small muted">Pedido '+esc(a.r.num)+' · pagará con '+esc(a.f.pag)+'</div>'+
+    '<p class="small" style="margin:0">'+(a.r.avisat?'📧 Correo enviado a <b>'+esc(a.r.mail)+'</b> con el detalle y el precio.':'No se ha enviado ningún correo.')+'</p></div>'+
+    '<button class="btn sun" id="toCom">Ver pedidos</button><button class="btn line" id="home">Inicio</button>';
+  $('#toCom').onclick=function(){ S.stack=[]; S.current={name:'home'}; go('com'); };
+  $('#home').onclick=function(){ S.stack=[]; go('home',null,true); };
+};
+Views.ok=function(a){
+  $('#sub').textContent='Registrado';
+  var v=a.venta, pend=v.estado==='Pendiente', prue=v.estado==='En prueba';
+  view.innerHTML='<div class="done"><div class="badge" aria-hidden="true">✓</div>'+
+    '<div class="muted">'+(v.transf?'TRANSFERENCIA PENDIENTE · '+esc(a.comprador)+'<br>Concepto que debe poner: <b style="font-size:20px;color:var(--ink)">'+esc(v.id)+'</b>':prue?'Se lo lleva a probar · '+esc(a.comprador)+'<br>Queda en «Por cobrar»':pend?'POR PAGAR · '+esc(a.comprador):'PAGADO · '+esc(a.comprador)+' · '+esc(a.medio))+'</div>'+
+    '<div class="big">'+eur(v.total)+'</div><div class="small muted">Venta '+esc(v.id)+'</div></div>'+
+    (pend||prue?'<button class="btn line" id="avis">📨 Avisar a la familia de lo que debe</button>':'')+
+    '<button class="btn sun" id="again">Otra venta</button><button class="btn line" id="home">Inicio</button>';
+  var av=$('#avis'); if(av) av.onclick=function(){ var p=(S.pend||[]).filter(function(x){ return x.id===v.id; })[0]; if(p) avisarVenda(p); else toast('No la encuentro en «Por cobrar»',true); };
+  $('#again').onclick=function(){ S.stack=[]; S.current={name:'home'}; go('venta'); };
+  $('#home').onclick=function(){ S.stack=[]; go('home',null,true); };
+};
+
+/* ---------- compra */
+/* ---------- stock bajo */
+function estocBaix(){
+  var ll=(S.init&&S.init.llindar)||5, out=[];
+  (S.cat||[]).forEach(function(i){ if(!i.vendible) return; i.tallas.forEach(function(t){ var d=Math.floor(t.stock-(t.res||0)); if(d<=ll) out.push({i:i,t:t,disp:d}); }); });
+  return out.sort(function(a,b){ return a.disp-b.disp; });
+}
+Views.estoc=function(){
+  $('#sub').textContent='Stock bajo';
+  var ll=(S.init&&S.init.llindar)||5, bx=estocBaix(), per={}, ordre=[];
+  bx.forEach(function(x){ if(!per[x.i.ref]){ per[x.i.ref]=[]; ordre.push(x.i); } per[x.i.ref].push(x); });
+  view.innerHTML='<div class="row"><h1>Stock bajo</h1><span class="pill '+(bx.length?'warn':'ok')+'">'+(bx.length?bx.length+' tallas':'Todo bien')+'</span></div>'+
+    '<p class="small muted" style="margin:-6px 0 0">Tallas con '+ll+' unidades o menos disponibles (ya descontado lo reservado en pedidos). Cuando llegue el material, pulsa «Registrar entrada».</p>'+
+    (ordre.length?'<div class="list">'+ordre.map(function(i){
+      return '<div class="item"><div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center">'+img(i.fotos[0],'',i.nombre).replace('<img ','<img style="width:52px;height:60px;object-fit:cover;border-radius:8px" ')+
+        '<div><b style="font-size:15px">'+esc(i.nombre)+'</b><div class="small muted">'+esc(i.ref)+'</div></div></div>'+
+        '<div class="sizes">'+per[i.ref].map(function(x){ return '<span class="size'+(x.disp<=0?' zero':'')+'" style="cursor:default"><b>'+esc(x.t.t)+'</b><small>'+(x.disp<=0?'agotada':'quedan '+x.disp)+(x.t.res?' · '+x.t.res+' res.':'')+'</small></span>'; }).join('')+'</div>'+
+        (S.compras?'<button class="btn xs line" style="align-self:flex-start" data-ent="'+esc(i.ref)+'">+ Registrar entrada</button>':'')+'</div>';
+    }).join('')+'</div>':'<div class="empty">No hay ninguna talla con stock bajo. 👍</div>');
+  view.querySelectorAll('[data-ent]').forEach(function(b){ b.onclick=function(){ go('compra',{ref:b.dataset.ent}); }; });
+};
+
+Views.compra=function(arg){
+  $('#sub').textContent='Compra para el club';
+  var tipos=(S.init&&S.init.tiposCompra)||[], pag=(S.init&&S.init.pagadoCon)||[];
+  var f={tipo:tipos[0],ref:(arg&&arg.ref)||'',sku:'',cant:1,concepto:'',proveedor:'',importe:'',pagadoCon:'',notas:'',ticket:null,prev:''};
+  if(f.ref){ var it0=findItem(f.ref); if(it0&&it0.tallas.length===1) f.sku=it0.tallas[0].sku; }
+  function draw(){
+    var repo=f.tipo==='Reposición de botiga', it=f.ref?findItem(f.ref):null;
+    view.innerHTML='<h1>Compra</h1><p class="muted small" style="margin-top:-8px">Material que llega para la botiga o cualquier cosa comprada para el club (con tarjeta, efectivo de caja o dinero propio).</p>'+
+      '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Qué es?</div><div class="chips" style="flex-wrap:wrap">'+tipos.map(function(t){ return '<button class="chip" data-t="'+esc(t)+'" aria-pressed="'+(t===f.tipo)+'">'+esc(t)+'</button>'; }).join('')+'</div></div>'+
+      (repo?'<label class="f">Artículo<select id="cRef"><option value="">Elige…</option>'+S.cat.map(function(i){ return '<option value="'+esc(i.ref)+'" '+(i.ref===f.ref?'selected':'')+'>'+esc(i.ref+' · '+i.nombre)+'</option>'; }).join('')+'</select></label>'+
+        (it?(it.tallas.length?'<div><div class="small" style="font-weight:600;margin-bottom:6px">Talla</div><div class="sizes">'+it.tallas.map(function(x){ return '<button class="size" data-s="'+esc(x.sku)+'" aria-pressed="'+(x.sku===f.sku)+'"><b>'+esc(x.t)+'</b><small>hay '+x.stock+'</small></button>'; }).join('')+'</div></div>'
+          :'<div class="demo">Este artículo no tiene tallas en «Stock por talla». La junta debe añadirlas primero.</div>'):'')+
+        '<div class="row"><span style="font-weight:600">Unidades recibidas</span><div class="stepper"><button data-q="-1" aria-label="Menos">−</button><output>'+f.cant+'</output><button data-q="1" aria-label="Más">+</button></div></div>':'')+
+      '<label class="f">'+(repo?'Descripción (pedido, albarán…)':'¿Qué se ha comprado?')+'<input id="cCon" value="'+esc(f.concepto)+'" placeholder="'+(repo?'Ej.: pedido Vadox octubre':'Ej.: fruta y agua para la competición')+'"></label>'+
+      '<label class="f">Tienda / proveedor<input id="cProv" value="'+esc(f.proveedor)+'" placeholder="Ej.: Mercadona Navàs"></label>'+
+      '<label class="f">Importe total (€)'+(repo?' <span class="muted small">opcional</span>':'')+'<input id="cImp" inputmode="decimal" value="'+esc(f.importe)+'" placeholder="0,00"></label>'+
+      '<div><div class="small" style="font-weight:600;margin-bottom:6px">Pagado con'+(repo?' <span class="muted">(si ya está pagado)</span>':'')+'</div><div class="chips" style="flex-wrap:wrap">'+pag.map(function(p){ return '<button class="chip" data-p="'+esc(p)+'" aria-pressed="'+(p===f.pagadoCon)+'">'+esc(p)+'</button>'; }).join('')+'</div></div>'+
+      '<label class="f">Foto del ticket o factura<input id="cTic" type="file" accept="image/*" capture="environment"></label>'+
+      (f.prev?'<img class="ticket-prev" src="'+f.prev+'" alt="Ticket">':'')+
+      '<label class="f">Notas (opcional)<input id="cNot" value="'+esc(f.notas)+'"></label>'+
+      '<button class="btn sun" id="cOk">Registrar compra</button>';
+    function keep(){ f.concepto=$('#cCon').value; f.proveedor=$('#cProv').value; f.importe=$('#cImp').value; f.notas=$('#cNot').value; var r=$('#cRef'); if(r) f.ref=r.value; }
+    view.querySelectorAll('[data-t]').forEach(function(b){ b.onclick=function(){ keep(); f.tipo=b.dataset.t; draw(); }; });
+    view.querySelectorAll('[data-p]').forEach(function(b){ b.onclick=function(){ keep(); f.pagadoCon=b.dataset.p; draw(); }; });
+    view.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ keep(); f.sku=b.dataset.s; draw(); }; });
+    view.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ keep(); f.cant=Math.max(1,f.cant+(+b.dataset.q)); draw(); }; });
+    var sel=$('#cRef'); if(sel) sel.onchange=function(){ keep(); f.sku=''; var i=findItem(f.ref); if(i&&i.tallas.length===1) f.sku=i.tallas[0].sku; draw(); };
+    $('#cTic').onchange=function(e){ keep(); var file=e.target.files[0]; if(!file) return; shrink(file,function(d){ f.prev=d; f.ticket={b64:d.split(',')[1],mime:'image/jpeg'}; draw(); }); };
+    $('#cOk').onclick=function(){
+      keep();
+      run(api('api_compra',S.auth,{tipo:f.tipo,sku:f.sku,cant:f.cant,concepto:f.concepto,proveedor:f.proveedor,importe:f.importe,pagadoCon:f.pagadoCon,notas:f.notas,ticket:f.ticket}))
+        .then(function(r){ S.cat=r.catalogo; toast('Compra registrada'); S.stack=[]; go('home',null,true); });
+    };
+  }
+  draw();
+};
+function shrink(file,cb){
+  var fr=new FileReader(); fr.onload=function(){ var im=new Image(); im.onload=function(){
+    var k=Math.min(1,1600/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height); cb(c.toDataURL('image/jpeg',0.72)); }; im.src=fr.result; }; fr.readAsDataURL(file);
+}
+
+/* ---------- material del personal: entregas a entrenadores/monitores (ús propi o dipòsit per vendre) */
+Views.material=function(){
+  $('#sub').textContent='Material del personal';
+  var D=null, f={persona:'',tipo:'',lineas:[],ref:'',sku:'',cant:1,notas:''};
+  var AYUDA={'Ús propi (per a ell/ella)':'Se lo queda para su uso (equipación del entrenador…). Sale del stock y no se cobra.',
+    'Per vendre (dipòsit)':'Se lo lleva para venderlo. Sale del stock; cuando lo venda, lo registra en «Nueva venta» marcando «🎒 De mi material».',
+    'Retorn a la botiga':'Devuelve a la botiga material que tenía para vender. Vuelve al stock.'};
+  function carga(r){ D=r; var m=0; (r.meu||[]).forEach(function(x){ m+=x.cant; }); S.dip=m; if(r.catalogo) S.cat=r.catalogo; draw(); }
+  function itemDeSku(sku){ return S.cat.filter(function(i){ return i.tallas.some(function(t){ return t.sku===sku; }); })[0]; }
+  function mini(sku,ref){ var i=ref?findItem(ref):itemDeSku(sku); return img(i&&i.fotos[0],'mini',i?i.nombre:''); }
+  function elegir(){ var q='', cat='Todo', cats=['Todo'].concat(S.cat.map(function(i){ return i.cat; }).filter(function(c,k,a){ return c&&a.indexOf(c)===k; }));
+    openSheet('<h2 style="margin:0">Elige el artículo</h2><div class="search"><input id="pq" type="search" placeholder="Buscar artículo o referencia" autocomplete="off"></div>'+
+      '<div class="chips">'+cats.map(function(c){ return '<button class="chip" data-pc="'+esc(c)+'" aria-pressed="'+(c===cat)+'">'+esc(c)+'</button>'; }).join('')+'</div><div class="grid" id="pg"></div>',
+    function(sh){
+      function pinta(){ var t=q.trim().toLowerCase(), its=S.cat.filter(function(i){ return i.tallas.length&&(cat==='Todo'||i.cat===cat)&&(!t||(i.nombre+' '+i.ref+' '+(i.marca||'')).toLowerCase().indexOf(t)>=0); });
+        var g=sh.querySelector('#pg'); g.innerHTML=its.length?its.map(function(i){ var n=i.tallas.reduce(function(s,x){ return s+Math.max(0,x.stock); },0);
+          return '<button class="card" data-pr="'+esc(i.ref)+'">'+img(i.fotos[0],'ph',i.nombre)+'<div class="bd"><div class="nm">'+esc(i.nombre)+'</div><div class="st">'+esc(i.ref)+' · '+n+' uds.</div></div></button>'; }).join(''):'<div class="empty" style="grid-column:1/-1">No hay artículos con ese filtro.</div>';
+        g.querySelectorAll('[data-pr]').forEach(function(b){ b.onclick=function(){ f.ref=b.dataset.pr; f.sku=''; var i=findItem(f.ref); if(i&&i.tallas.length===1) f.sku=i.tallas[0].sku; closeSheet(); draw(); }; }); }
+      sh.querySelector('#pq').oninput=function(e){ q=e.target.value; pinta(); };
+      sh.querySelectorAll('[data-pc]').forEach(function(b){ b.onclick=function(){ cat=b.dataset.pc; sh.querySelectorAll('[data-pc]').forEach(function(x){ x.setAttribute('aria-pressed',x===b); }); pinta(); }; });
+      pinta(); }); }
+  function itemsDe(pe){ var d=(D.diposits||[]).filter(function(x){ return x.persona===pe; })[0]; return d?d.items:[]; }
+  function draw(){
+    var it=f.ref?findItem(f.ref):null, ret=/^Retorn/.test(f.tipo), dep=ret?itemsDe(f.persona):[];
+    var h='<button class="btn xs line" id="mHome" style="align-self:flex-start">‹ Volver al inicio</button><h1>Material del personal</h1><p class="muted small" style="margin-top:-8px">Material de la botiga que se da a entrenadores y monitores. <b>No es una venta</b>: solo sale del stock (o vuelve, si lo devuelven).</p>';
+    if(D.meu&&D.meu.length) h+='<div class="item" style="border-color:#C4B5FD;background:#F5F3FF;gap:6px"><b>🎒 Tienes para vender</b>'+D.meu.map(function(x){ return '<div class="mrow">'+mini(x.sku)+'<div class="small">'+x.cant+' × '+esc(x.nombre)+' · talla <b>'+esc(x.talla)+'</b>'+(x.pvp?' · '+eur(x.pvp):'')+'</div></div>'; }).join('')+
+      '<div class="small muted">Cuando vendas algo, hazlo con «Nueva venta» y marca «🎒 Lo vendo de mi material».</div></div>';
+    if(S.compras){
+      h+='<div class="item" style="gap:12px"><b style="font-size:16px">➕ Apuntar entrega</b>'+
+        '<label class="f">¿A quién?<input id="mPer" list="mPerL" value="'+esc(f.persona)+'" placeholder="Nombre del entrenador/a o monitor/a" autocomplete="off"><datalist id="mPerL">'+
+          D.personal.concat((D.diposits||[]).map(function(x){ return x.persona; })).filter(function(x,i,a){ return a.indexOf(x)===i; }).map(function(x){ return '<option value="'+esc(x)+'">'; }).join('')+'</datalist></label>'+
+        '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Para qué?</div><div class="chips" style="flex-wrap:wrap">'+D.tipos.map(function(t){ return '<button class="chip" data-t="'+esc(t)+'" aria-pressed="'+(t===f.tipo)+'">'+esc(t)+'</button>'; }).join('')+'</div>'+
+          (f.tipo?'<div class="small muted" style="margin-top:6px">'+esc(AYUDA[f.tipo]||'')+'</div>':'')+'</div>';
+      if(ret){
+        h+=f.persona?(dep.length?'<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Qué devuelve? (toca para añadir)</div><div class="list" style="gap:6px">'+dep.map(function(x){ return '<button class="item" style="text-align:left;flex-direction:row;justify-content:space-between;align-items:center" data-rs="'+esc(x.sku)+'"><span class="mrow">'+mini(x.sku)+'<span>'+esc(x.nombre)+' · talla <b>'+esc(x.talla)+'</b></span></span><span class="muted">tiene '+x.cant+'</span></button>'; }).join('')+'</div></div>'
+          :'<div class="demo">'+esc(f.persona)+' no tiene material para vender apuntado.</div>'):'<div class="small muted">Escribe primero a quién.</div>';
+      } else {
+        h+='<div><div class="small" style="font-weight:600;margin-bottom:6px">Artículo</div>'+(it?'<div class="item" style="flex-direction:row;align-items:center;justify-content:space-between;padding:8px 10px"><span class="mrow">'+img(it.fotos[0],'mini',it.nombre)+'<span><b>'+esc(it.nombre)+'</b><br><span class="small muted">'+esc(it.ref)+'</span></span></span><button class="btn xs line" id="mPick">Cambiar</button></div>'
+          :'<button class="btn line" id="mPick">📷 Elegir artículo (con fotos)</button>')+'</div>'+
+        (it?(it.tallas.length?'<div><div class="small" style="font-weight:600;margin-bottom:6px">Talla</div><div class="sizes">'+it.tallas.map(function(x){ return '<button class="size" data-s="'+esc(x.sku)+'" aria-pressed="'+(x.sku===f.sku)+'"><b>'+esc(x.t)+'</b><small>hay '+x.stock+'</small></button>'; }).join('')+'</div></div>'
+          :'<div class="demo">Este artículo no tiene tallas en «Stock por talla».</div>'):'')+
+        '<div class="row"><span style="font-weight:600">Unidades</span><div class="stepper"><button data-q="-1" aria-label="Menos">−</button><output>'+f.cant+'</output><button data-q="1" aria-label="Más">+</button></div></div>'+
+        '<button class="btn line sm" id="mAdd" '+(f.sku?'':'disabled')+'>+ Añadir a la entrega</button>';
+      }
+      if(f.lineas.length) h+='<div class="lines">'+f.lineas.map(function(l,k){ return '<div class="pline"><div class="mrow">'+mini(l.sku)+'<div><b>'+l.cant+' × '+esc(l.nombre)+'</b><div class="small muted">Talla '+esc(l.talla)+'</div></div></div><div class="acts"><button class="btn xs line" data-x="'+k+'">Quitar</button></div></div>'; }).join('')+'</div>';
+      h+='<label class="f">Notas (opcional)<input id="mNot" value="'+esc(f.notas)+'" placeholder="Ej.: equipación temporada 26-27"></label>'+
+        '<button class="btn sun" id="mOk" '+(f.lineas.length?'':'disabled')+'>'+(f.lineas.length?'Apuntar '+f.lineas.reduce(function(s,l){ return s+l.cant; },0)+' ud.':'Añade algún artículo')+'</button></div>';
+      h+='<h2 style="margin:6px 0 0">🎒 Material para vender, por persona</h2>'+((D.diposits||[]).length?'<div class="list">'+D.diposits.map(function(d){ var n=d.items.reduce(function(s,x){ return s+x.cant; },0);
+          return '<div class="item" style="gap:4px"><div class="hd"><b>'+esc(d.persona)+'</b><span class="pill warn">'+n+' ud.</span></div>'+d.items.map(function(x){ return '<div class="mrow">'+mini(x.sku)+'<div class="small">'+x.cant+' × '+esc(x.nombre)+' · talla <b>'+esc(x.talla)+'</b></div></div>'; }).join('')+
+            '<button class="btn xs line" style="align-self:flex-start" data-ret="'+esc(d.persona)+'">↩ Devuelve material</button></div>'; }).join('')+'</div>':'<div class="empty">Nadie tiene material para vender.</div>');
+      h+='<h2 style="margin:6px 0 0">Últimas entregas</h2>'+((D.ultimes||[]).length?'<div class="list">'+D.ultimes.map(function(e){
+          return '<div class="pline"><div><b>'+esc(e.persona)+'</b> · '+e.cant+' × '+esc(e.art)+' ('+esc(e.talla)+')<div class="small muted">'+esc(e.fecha)+' · '+esc(String(e.tipo).split(' (')[0])+(e.notas?' · '+esc(e.notas):'')+'</div></div><div class="acts"><button class="btn xs line" data-an="'+esc(e.id)+'">Anular</button></div></div>'; }).join('')+'</div>':'<div class="empty">Todavía no hay entregas apuntadas.</div>');
+    } else if(!(D.meu&&D.meu.length)) h+='<div class="empty">No tienes material del club para vender.</div>';
+    view.innerHTML=h;
+    $('#mHome').onclick=function(){ S.stack=[]; go('home',null,true); };
+    if(!S.compras) return;
+    function keep(){ f.persona=$('#mPer').value.trim(); f.notas=$('#mNot').value; }
+    $('#mPer').onchange=function(){ keep(); if(ret) draw(); };
+    view.querySelectorAll('[data-t]').forEach(function(b){ b.onclick=function(){ keep(); if(/^Retorn/.test(b.dataset.t)!==/^Retorn/.test(f.tipo)) f.lineas=[]; f.tipo=b.dataset.t; draw(); }; });
+    view.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ keep(); f.sku=b.dataset.s; draw(); }; });
+    view.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ keep(); f.cant=Math.max(1,f.cant+(+b.dataset.q)); draw(); }; });
+    var pk=$('#mPick'); if(pk) pk.onclick=function(){ keep(); elegir(); };
+    var add=$('#mAdd'); if(add) add.onclick=function(){ keep(); var i=findItem(f.ref), t=i&&i.tallas.filter(function(x){ return x.sku===f.sku; })[0]; if(!t) return;
+      var ex=f.lineas.filter(function(l){ return l.sku===f.sku; })[0]; if(ex) ex.cant+=f.cant; else f.lineas.push({sku:f.sku,cant:f.cant,nombre:i.nombre,talla:t.t});
+      f.sku=''; f.ref=''; f.cant=1; draw(); };
+    view.querySelectorAll('[data-rs]').forEach(function(b){ b.onclick=function(){ keep(); var x=dep.filter(function(y){ return y.sku===b.dataset.rs; })[0], ex=f.lineas.filter(function(l){ return l.sku===x.sku; })[0];
+      if(ex){ if(ex.cant<x.cant) ex.cant++; else toast('No tiene más de '+x.cant,true); } else f.lineas.push({sku:x.sku,cant:1,nombre:x.nombre,talla:x.talla}); draw(); }; });
+    view.querySelectorAll('[data-x]').forEach(function(b){ b.onclick=function(){ keep(); f.lineas.splice(+b.dataset.x,1); draw(); }; });
+    view.querySelectorAll('[data-ret]').forEach(function(b){ b.onclick=function(){ f.persona=b.dataset.ret; f.tipo=D.tipos.filter(function(t){ return /^Retorn/.test(t); })[0]; f.lineas=[]; draw(); window.scrollTo(0,0); }; });
+    view.querySelectorAll('[data-an]').forEach(function(b){ b.onclick=function(){ openSheet('<div class="grab"></div><h2>¿Anular esta entrega?</h2><p class="muted">El material vuelve a contar como estaba antes de apuntarla.</p><div class="row"><button class="btn line sm" data-x="no">Cancelar</button><button class="btn sm" data-x="si">Anular</button></div>',
+      function(sh){ sh.querySelector('[data-x=no]').onclick=closeSheet; sh.querySelector('[data-x=si]').onclick=function(){ run(api('api_anulaEntrega',S.auth,b.dataset.an)).then(function(r){ closeSheet(); toast('Entrega anulada'); carga(r); }); }; }); }; });
+    $('#mOk').onclick=function(){ keep();
+      if(!f.persona){ toast('Escribe a quién se le da',true); $('#mPer').focus(); return; }
+      if(!f.tipo){ toast('Elige para qué es',true); return; }
+      run(api('api_entrega',S.auth,{persona:f.persona,tipo:f.tipo,notas:f.notas,lineas:f.lineas.map(function(l){ return {sku:l.sku,cant:l.cant}; })}))
+        .then(function(r){ toast('Apuntado: '+f.lineas.reduce(function(s,l){ return s+l.cant; },0)+' ud. a '+f.persona); f.lineas=[]; f.notas=''; carga(r); window.scrollTo(0,0); }); };
+  }
+  view.innerHTML='<div class="empty">Cargando…</div>';
+  run(api('api_entregues',S.auth)).then(carga);
+};
+
+/* ---------- por cobrar (pendientes y pruebas) */
+Views.pend=function(){
+  $('#sub').textContent='Por cobrar';
+  function aplica(r){ S.pend=r.pendientes; S.cat=r.catalogo; closeSheet(); draw(); }
+  function draw(){
+    var tot=S.pend.reduce(function(s,p){ return s+p.total; },0);
+    view.innerHTML='<div class="row"><h1>Por cobrar</h1><span class="pill '+(S.pend.length?'bad':'ok')+'">'+(S.pend.length?eur(tot):'Todo cobrado')+'</span></div>'+
+      (S.pend.length?'<div class="list">'+S.pend.map(function(p){
+        var prue=p.estado==='En prueba';
+        return '<div class="item"><div class="hd"><b>'+esc(p.comprador)+'</b><span class="amt">'+eur(p.total)+'</span></div>'+
+          '<div>'+(prue?'<span class="pill warn">EN PRUEBA · '+p.uds+' uds. entregadas</span>':p.transf?'<span class="pill warn">TRANSFERENCIA PENDIENTE</span> <span class="small muted">concepto <b>'+esc(p.concepto)+'</b></span>':'<span class="pill bad">POR PAGAR</span>')+'</div>'+
+          '<div class="small muted">'+esc(p.fecha)+' · vendió '+esc(p.vendedor)+'</div>'+
+          (prue?'<div class="small" style="color:var(--warn)">Marca «Devuelta» en lo que devuelve y cobra lo que se queda.</div>':'')+
+          '<div class="lines">'+p.items.map(function(l){
+            return '<div class="pline"><div><div style="font-size:14px;font-weight:600">'+l.cant+' × '+esc(l.art)+'</div>'+
+              '<div class="small muted">Talla <b>'+esc(l.talla)+'</b> · '+eur(l.tot)+'</div></div>'+
+              '<div class="acts"><button class="btn xs line" data-t="'+esc(p.id)+'" data-l="'+l.lin+'">↔ Cambiar talla</button>'+
+              '<button class="btn xs line" data-d="'+esc(p.id)+'" data-l="'+l.lin+'">↩ Devuelta</button></div></div>';
+          }).join('')+'</div>'+
+          '<button class="btn sun" data-c="'+esc(p.id)+'">'+(p.transf?'Ya ha llegado la transferencia':'Cobrar '+eur(p.total))+'</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn xs line" data-av="'+esc(p.id)+'">📨 Avisar a la familia</button><button class="btn xs line" data-dall="'+esc(p.id)+'">↩ Lo devuelve todo</button></div></div>';
+      }).join('')+'</div>':'<div class="empty">No hay nada pendiente de cobro.</div>');
+    function venta(id){ return S.pend.filter(function(x){ return x.id===id; })[0]; }
+    view.querySelectorAll('[data-c]').forEach(function(b){ b.onclick=function(){ cobrar(venta(b.dataset.c),aplica); }; });
+    view.querySelectorAll('[data-t]').forEach(function(b){ b.onclick=function(){ cambiarTalla(venta(b.dataset.t),b.dataset.l,aplica); }; });
+    view.querySelectorAll('[data-d]').forEach(function(b){ b.onclick=function(){ devolver(venta(b.dataset.d),b.dataset.l,aplica); }; });
+    view.querySelectorAll('[data-dall]').forEach(function(b){ b.onclick=function(){ devolver(venta(b.dataset.dall),'',aplica); }; });
+    view.querySelectorAll('[data-av]').forEach(function(b){ b.onclick=function(){ avisarVenda(venta(b.dataset.av)); }; });
+  }
+  draw();
+};
+function cobrar(p,after){
+  var medios=(S.init&&S.init.mediosPago)||[], m=p.transf?'Transferencia':'';
+  function draw(sh){
+    sh.innerHTML='<div class="grab"></div><h2>Cobrar a '+esc(p.comprador)+'</h2>'+
+      '<div class="small muted">'+p.items.map(function(l){ return l.cant+' × '+esc(l.art)+' (talla '+esc(l.talla)+')'; }).join('<br>')+'</div>'+
+      '<div class="total"><span class="muted">Importe a cobrar</span><b>'+eur(p.total)+'</b></div>'+
+      (p.estado==='En prueba'&&p.items.length>1?'<div class="small" style="color:var(--warn)">¿Se queda con todo? Si devuelve alguna talla, márcala antes como «Devuelta».</div>':'')+
+      '<div class="small" style="font-weight:600">¿Cómo paga?</div><div class="chips" style="flex-wrap:wrap">'+medios.map(function(x){ return '<button class="chip" data-m="'+esc(x)+'" aria-pressed="'+(x===m)+'">'+esc(x)+'</button>'; }).join('')+'</div>'+
+      '<button class="btn sun" id="pOk" '+(m?'':'disabled')+'>'+(m?'Cobrado '+eur(p.total)+' con '+esc(m):'Elige cómo paga')+'</button>';
+    sh.querySelectorAll('[data-m]').forEach(function(b){ b.onclick=function(){ m=b.dataset.m; draw(sh); }; });
+    $('#pOk',sh).onclick=function(){ run(api('api_cobrar',S.auth,p.id,m)).then(function(r){ toast('PAGADO: '+eur(p.total)+' · '+m); after(r); }); };
+  }
+  openSheet('',function(sh){ draw(sh); });
+}
+function cambiarTalla(p,lin,after){
+  var l=p.items.filter(function(x){ return String(x.lin)===String(lin); })[0], it=findItem(l.ref), sel=l.sku;
+  openSheet('',function draw(sh){
+    sh.innerHTML='<div class="grab"></div><h2>Cambiar talla</h2><p class="small muted" style="margin:0">'+esc(l.art)+' · ahora talla <b>'+esc(l.talla)+'</b>. El precio no cambia.</p>'+
+      '<div class="sizes">'+(it?it.tallas:[]).map(function(t){ return '<button class="size'+(t.stock<=0&&t.sku!==l.sku?' zero':'')+'" data-s="'+esc(t.sku)+'" aria-pressed="'+(t.sku===sel)+'"><b>'+esc(t.t)+'</b><small>'+(t.sku===l.sku?'actual':t.stock>0?'hay '+t.stock:'sin stock')+'</small></button>'; }).join('')+'</div>'+
+      '<button class="btn sun" id="tOk" '+(sel!==l.sku?'':'disabled')+'>Cambiar a la talla '+esc((it.tallas.filter(function(t){ return t.sku===sel; })[0]||{}).t||'')+'</button>';
+    sh.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ sel=b.dataset.s; draw(sh); }; });
+    $('#tOk',sh).onclick=function(){ run(api('api_cambiarTalla',S.auth,p.id,lin,sel)).then(function(r){ toast('Talla cambiada'); after(r); }); };
+  });
+}
+function devolver(p,lin,after){
+  var l=lin?p.items.filter(function(x){ return String(x.lin)===String(lin); })[0]:null;
+  openSheet('<div class="grab"></div><h2>'+(l?'¿Devuelve esta talla?':'¿Lo devuelve todo?')+'</h2>'+
+    '<p class="muted" style="margin:0">'+(l?esc(l.cant+' × '+l.art+' · talla '+l.talla):esc(p.items.map(function(x){ return x.cant+' × '+x.art+' ('+x.talla+')'; }).join(', ')))+'</p>'+
+    '<p class="small muted" style="margin:0">Vuelve al stock y deja de contar como pendiente de cobro.</p>'+
+    '<div class="row"><button class="btn line sm" data-x="no">No</button><button class="btn sm" data-x="si">Sí, devuelto</button></div>',
+    function(sh){ sh.querySelector('[data-x=no]').onclick=closeSheet; sh.querySelector('[data-x=si]').onclick=function(){
+      run(api('api_devolver',S.auth,p.id,lin||'')).then(function(r){ toast('DEVUELTO · vuelve al stock'); after(r); }); }; });
+}
+
+/* ---------- pedidos de la botiga web */
+var PAG_ES={'Efectiu':'Efectivo','Targeta (datàfon)':'Tarjeta (datáfono)','Transferència':'Transferencia'};
+var ESTADO_ES={'Nova':'Nuevo','Preparada':'Preparado','Lliurada':'Entregado','Cancel·lada':'Cancelado','Consulta oberta':'Consulta','Consulta resposta':'Respondida'};
+Views.com=function(){
+  $('#sub').textContent='Pedidos';
+  view.innerHTML='<h1>Pedidos</h1><button class="btn sun" id="nouPed">+ Nuevo pedido para otra persona</button><button class="btn line" id="nouProp" style="margin-top:8px">✉️ Enviar propuesta (la familia elige)</button><div id="cl" style="margin-top:14px"><div class="empty">Cargando…</div></div>';
+  $('#nouPed').onclick=function(){ S.cart=[]; S.codi=null; S.manual=null; go('venta',{pedido:true}); };
+  $('#nouProp').onclick=function(){ S.propSel=[]; go('venta',{prop:true}); };
+  var D=null, verTancats=false, verPropT=false;
+  function pill(e){ var c=e==='Nova'||e==='Consulta oberta'?'bad':e==='Preparada'?'warn':e==='Lliurada'||e==='Consulta resposta'?'ok':''; return '<span class="pill '+c+'">'+esc(ESTADO_ES[e]||e)+'</span>'; }
+  function card(c){
+    var cons=c.tipus==='Consulta', deProp=(D.propostes||[]).some(function(p){ return p.num===c.num; });
+    return '<div class="item" id="o-'+esc(c.num)+'">'+(deProp?'<div><span class="pill" style="background:#DCE8FF;color:#0B1D45">✉️ Respuesta a tu propuesta</span></div>':'')+'<div class="hd"><b>'+esc(c.nom)+'</b><span class="amt">'+(cons?'':eur(c.total))+'</span></div>'+
+      '<div class="small muted">'+esc(c.num)+' · '+esc(c.data)+' '+esc(c.hora)+'</div>'+
+      '<div class="small">📞 <a href="tel:'+esc(c.tel)+'">'+esc(c.tel)+'</a> · '+esc(c.mail)+(c.ned?'<br>Nadador/a: '+esc(c.ned):'')+'</div>'+
+      '<div class="small">'+c.linies.map(function(l){ return (cons?'Pregunta por: ':l.qt+' × ')+esc(l.art)+' · talla <b>'+esc(l.tfinal||l.talla)+'</b>'+(l.prova?' <span class="pill warn">+ talla menor y mayor para probar</span>':''); }).join('<br>')+'</div>'+
+      (c.com?'<div class="small muted">💬 '+esc(c.com)+'</div>':'')+
+      (c.pag&&!cons?'<div class="small">💶 Pagará con: <b>'+esc(PAG_ES[c.pag]||c.pag)+'</b>'+(c.pag==='Transferència'?' · concepto <b>'+esc(c.num)+'</b>':'')+'</div>':'')+
+      (c.estat==='Preparada'?'<div class="small">🧑‍🏫 <b>'+esc(c.lliu)+'</b> · '+esc(c.drec)+' · '+esc(c.franja)+'</div>':'')+
+      (c.estat==='Lliurada'?'<div class="small">'+(c.cobrat==='ok'?'✅ Entregado y <b>cobrado</b>':c.cobrat==='transf'?'⏳ Entregado · <b>transferencia pendiente</b> (en «Por cobrar»)':'⏳ Entregado · <b>pendiente de cobro</b> (en «Por cobrar»)')+(c.venda?' · venta '+esc(c.venda):'')+'</div>':'')+
+      '<div class="row">'+pill(c.estat)+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        (c.estat==='Nova'?'<button class="btn sm sun" data-a="prep" data-n="'+esc(c.num)+'">Preparar</button>':'')+
+        (c.estat==='Preparada'?'<button class="btn sm line" data-a="prep" data-n="'+esc(c.num)+'">Cambiar día</button><button class="btn sm sun" data-a="entr" data-n="'+esc(c.num)+'">Entregar y cobrar</button>':'')+
+        (c.estat==='Consulta oberta'?'<button class="btn sm line" data-a="resp" data-n="'+esc(c.num)+'">Marcar respondida</button>':'')+
+        ((c.estat==='Nova'||c.estat==='Preparada')&&c.tel?'<button class="btn sm line" data-a="wa" data-n="'+esc(c.num)+'">📱 WhatsApp</button>':'')+
+        germana(c).map(function(o){ return '<button class="btn sm line" data-a="unir" data-n="'+esc(c.num)+'" data-o="'+esc(o.num)+'">🔗 Unir con '+esc(o.num)+'</button>'; }).join('')+
+        ((c.estat==='Nova'||c.estat==='Preparada')?'<button class="btn sm line" data-a="canc" data-n="'+esc(c.num)+'">Cancelar</button>':'')+
+      '</div></div></div>';
+  }
+  function draw(d){
+    D=d; S.ncom=d.oberts.length;
+    var nous=d.oberts.filter(function(c){ return c.estat==='Nova'; }), prep=d.oberts.filter(function(c){ return c.estat==='Preparada'; }), cons=d.oberts.filter(function(c){ return c.estat==='Consulta oberta'; });
+    function sec(t,l,buit){ return '<h2 style="margin-top:6px">'+t+(l.length?' <span class="count">'+l.length+'</span>':'')+'</h2>'+(l.length?'<div class="list">'+l.map(card).join('')+'</div>':'<div class="small muted">'+buit+'</div>'); }
+    var oberts={}, tanc={};
+    d.oberts.forEach(function(c){ oberts[c.num]=1; }); d.tancats.forEach(function(c){ tanc[c.num]=c.estat; });
+    // Pendents: esperant resposta o ja triada però amb el pedido encara obert. La resta passa a «cerradas».
+    var props=(d.propostes||[]).filter(function(p){ return p.estat==='Enviada'||(p.estat==='Acceptada'&&oberts[p.num]); }),
+        propsT=(d.propostes||[]).filter(function(p){ return props.indexOf(p)<0; });
+    function fiProp(p){ var e=tanc[p.num]; return p.estat==='Caducada'?'Caducada sin respuesta':e==='Lliurada'?'✓ Entregado ('+p.num+')':e==='Cancel·lada'?'Cancelado ('+p.num+')':p.estat==='Acceptada'?'Pedido '+p.num:esc(p.estat); }
+    var htmlProp=props.length?'<div><h2 style="margin-top:0">✉️ Propuestas <span class="count">'+props.length+'</span></h2><div class="list">'+props.map(function(p){
+        var ok=p.estat==='Acceptada';
+        return '<div class="item" style="gap:4px'+(ok&&oberts[p.num]?';border-color:#2F6FE4;background:#F3F7FF':'')+'"><div class="hd"><b>'+esc(p.nom)+'</b><span class="pill '+(ok?'ok':'warn')+'">'+(ok?'Ha elegido':'Esperando respuesta')+'</span></div>'+
+          '<div class="small muted">'+esc(p.data)+' · '+p.arts+(p.arts===1?' artículo':' artículos')+(p.ned?' · '+esc(p.ned):'')+' · envió '+esc(p.per)+'</div>'+
+          (ok?'<button class="btn sm sun" data-ver="'+esc(p.num)+'">Ver lo que ha elegido ↓</button>':'')+'</div>'; }).join('')+'</div></div>':'';
+    if(propsT.length) htmlProp+='<div><button class="btn line sm" id="vpt">'+(verPropT?'Ocultar':'Ver')+' propuestas cerradas ('+propsT.length+')</button>'+
+      (verPropT?'<div class="list" style="margin-top:8px">'+propsT.map(function(p){ return '<div class="item" style="gap:2px"><div class="hd"><b>'+esc(p.nom)+'</b><span class="small">'+fiProp(p)+'</span></div><div class="small muted">'+esc(p.data)+' · '+p.arts+(p.arts===1?' artículo':' artículos')+(p.ned?' · '+esc(p.ned):'')+'</div></div>'; }).join('')+'</div>':'')+'</div>';
+    $('#cl').innerHTML='<div class="list" style="gap:18px">'+htmlProp+sec('Nuevos',nous,'No hay pedidos nuevos.')+sec('Preparados para entregar',prep,'Ninguno.')+sec('Consultas de tallas agotadas',cons,'Ninguna.')+
+      '<div><button class="btn line sm" id="vt">'+(verTancats?'Ocultar':'Ver')+' últimos cerrados ('+d.tancats.length+')</button></div>'+(verTancats?'<div class="list">'+d.tancats.map(card).join('')+'</div>':'')+'</div>';
+    $('#vt').onclick=function(){ verTancats=!verTancats; draw(D); };
+    var vpt=$('#vpt'); if(vpt) vpt.onclick=function(){ verPropT=!verPropT; draw(D); };
+    $('#cl').querySelectorAll('[data-ver]').forEach(function(b){ b.onclick=function(){ var el=document.getElementById('o-'+b.dataset.ver); if(!el) return;
+      el.scrollIntoView({behavior:'smooth',block:'center'}); el.style.transition='box-shadow .3s'; el.style.boxShadow='0 0 0 4px #2F6FE4'; setTimeout(function(){ el.style.boxShadow=''; },2500); }; });
+    $('#cl').querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){
+      var c=D.oberts.concat(D.tancats).filter(function(x){ return x.num===b.dataset.n; })[0];
+      if(b.dataset.a==='unir'){ unir(c,b.dataset.o); return; }
+      ({prep:preparar,entr:entregar,canc:cancelar,resp:respondida,wa:avisarComanda})[b.dataset.a](c);
+    }; });
+  }
+  // Altres comandes obertes de la mateixa persona (mateix telèfon o mateix nom)
+  function germana(c){
+    if(c.tipus!=='Comanda'||(c.estat!=='Nova'&&c.estat!=='Preparada')) return [];
+    var t=String(c.tel||'').replace(/\D/g,'').slice(-9), n=String(c.nom||'').toLowerCase().trim();
+    return D.oberts.filter(function(o){ return o.num!==c.num&&o.tipus==='Comanda'&&(o.estat==='Nova'||o.estat==='Preparada')&&o.num>c.num&&
+      ((t&&String(o.tel||'').replace(/\D/g,'').slice(-9)===t)||(n&&String(o.nom||'').toLowerCase().trim()===n)); });
+  }
+  function unir(c,altre){
+    var o=D.oberts.filter(function(x){ return x.num===altre; })[0];
+    openSheet('',function(sh){
+      sh.innerHTML='<div class="grab"></div><h2>Unir pedidos</h2><p class="small">Los artículos de <b>'+esc(altre)+'</b> ('+eur(o?o.total:0)+') pasarán al pedido <b>'+esc(c.num)+'</b> ('+eur(c.total)+'), y quedará un solo pedido de <b>'+eur(c.total+(o?o.total:0))+'</b> para '+esc(c.nom)+'.</p>'+
+        '<p class="small muted">Se mantiene el día y la franja del pedido '+esc(c.num)+'. No se envía ningún correo.</p><button class="btn sun" id="uOk">Unir en un solo pedido</button><button class="btn line" id="uNo">No</button>';
+      $('#uNo',sh).onclick=closeSheet;
+      $('#uOk',sh).onclick=function(){ run(api('api_unirComandes',S.auth,c.num,altre)).then(function(d){ closeSheet(); toast('Pedidos unidos en '+c.num); draw(d); }); };
+    });
+  }
+  function preparar(c){
+    var fr=(S.init&&S.init.franges)||[], pers=(S.init&&S.init.personal)||[];
+    var m=new Date(); m.setDate(m.getDate()+1); var def=m.getFullYear()+'-'+('0'+(m.getMonth()+1)).slice(-2)+'-'+('0'+m.getDate()).slice(-2);
+    var f={lliu:c.lliu||S.nombre,data:def,franja:c.franja||fr[0]||'',avisar:true};
+    openSheet('',function(sh){
+      function draw2(){
+        sh.innerHTML='<div class="grab"></div><h2>Preparar '+esc(c.num)+'</h2><p class="small muted" style="margin:0">'+esc(c.nom)+' · '+eur(c.total)+'</p>'+
+          '<label class="f">¿Quién lo entrega?<select id="pL">'+pers.map(function(n){ return '<option '+(n===f.lliu?'selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></label>'+
+          '<label class="f">Día de recogida<input id="pD" type="date" value="'+esc(f.data)+'"></label>'+
+          '<div><div class="small" style="font-weight:600;margin-bottom:6px">Franja horaria</div><div class="chips" style="flex-wrap:wrap">'+fr.map(function(x){ return '<button class="chip" data-f="'+esc(x)+'" aria-pressed="'+(x===f.franja)+'">'+esc(x)+'</button>'; }).join('')+'</div></div>'+
+          '<label class="f">Otra franja<input id="pO" value="'+(fr.indexOf(f.franja)<0?esc(f.franja):'')+'" placeholder="Ej.: 10:00 – 11:00"></label>'+
+          '<label class="check"><input type="checkbox" id="pA" '+(f.avisar?'checked':'')+'> Enviar correo al cliente con quién, cuándo y cuánto pagar</label>'+
+          '<button class="btn sun" id="pOk">Guardar'+(f.avisar?' y avisar':'')+'</button>';
+        function keep(){ f.lliu=$('#pL',sh).value; f.data=$('#pD',sh).value; f.avisar=$('#pA',sh).checked; var o=$('#pO',sh).value.trim(); if(o) f.franja=o; }
+        sh.querySelectorAll('[data-f]').forEach(function(b){ b.onclick=function(){ keep(); $('#pO',sh).value=''; f.franja=b.dataset.f; draw2(); }; });
+        $('#pA',sh).onchange=function(){ keep(); draw2(); };
+        $('#pOk',sh).onclick=function(){ keep(); if(!f.franja){ toast('Elige una franja',true); return; }
+          run(api('api_prepararComanda',S.auth,c.num,{lliurador:f.lliu,data:f.data,franja:f.franja,avisar:f.avisar})).then(function(r){ closeSheet(); toast(r.avisat?'Guardado y cliente avisado':'Guardado'); draw(r.dades); }); };
+      }
+      draw2();
+    });
+  }
+  function entregar(c){
+    var finals={}, medio=PAG_ES[c.pag]||'', rebuda=false, medios=(S.init&&S.init.mediosPago)||[];
+    openSheet('',function(sh){
+      function draw2(){
+        sh.innerHTML='<div class="grab"></div><h2>Entregar '+esc(c.num)+'</h2><p class="small muted" style="margin:0">Si se ha quedado otra talla, cámbiala aquí: el precio es el mismo.</p>'+
+          c.linies.map(function(l){ var ts=D.talles[l.ref]||[]; var cur=finals[l.lin]||l.sku;
+            return '<div><div class="small" style="font-weight:600;margin-bottom:6px">'+l.qt+' × '+esc(l.art)+(l.prova?' <span class="pill warn">probó tallas</span>':'')+'</div><div class="sizes">'+
+              ts.map(function(t){ return '<button class="size" data-l="'+l.lin+'" data-s="'+esc(t.sku)+'" aria-pressed="'+(t.sku===cur)+'"><b>'+esc(t.t)+'</b><small>'+(t.sku===l.sku?'pedida':'hay '+t.stock)+'</small></button>'; }).join('')+'</div></div>'; }).join('')+
+          '<div class="total"><span class="muted">A cobrar</span><b>'+eur(c.total)+'</b></div>'+
+          '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Cómo ha pagado?</div><div class="chips" style="flex-wrap:wrap">'+medios.map(function(m){ return '<button class="chip" data-m="'+esc(m)+'" aria-pressed="'+(m===medio)+'">'+esc(m)+'</button>'; }).join('')+'</div></div>'+
+          (medio==='Transferencia'?'<label class="check"><input type="checkbox" id="eRb" '+(rebuda?'checked':'')+'> La transferencia ya ha llegado al banco</label>'+
+            (rebuda?'':'<div class="small" style="color:var(--warn)">Se entrega y queda en «Por cobrar» como transferencia pendiente (concepto <b>'+esc(c.num)+'</b>).</div>'):'')+
+          '<button class="btn sun" id="eOk" '+(medio?'':'disabled')+'>'+(medio==='Transferencia'&&!rebuda?'Entregado · transferencia pendiente':'Entregado y cobrado')+' · '+eur(c.total)+'</button>';
+        sh.querySelectorAll('[data-l]').forEach(function(b){ b.onclick=function(){ finals[b.dataset.l]=b.dataset.s; draw2(); }; });
+        sh.querySelectorAll('[data-m]').forEach(function(b){ b.onclick=function(){ medio=b.dataset.m; draw2(); }; });
+        var rb=$('#eRb',sh); if(rb) rb.onchange=function(){ rebuda=rb.checked; draw2(); };
+        $('#eOk',sh).onclick=function(){ run(api('api_lliurarComanda',S.auth,c.num,{medio:medio,finals:finals,rebuda:rebuda})).then(function(r){
+          S.cat=r.catalogo; S.pend=r.pendientes; closeSheet(); toast(r.pendent?'Entregado: queda la transferencia pendiente ('+eur(r.total)+')':'Entregado: venta registrada ('+eur(r.total)+')'); draw(r.dades); }); };
+      }
+      draw2();
+    });
+  }
+  function cancelar(c){
+    openSheet('<div class="grab"></div><h2>Cancelar '+esc(c.num)+'</h2><label class="f">Motivo (opcional)<input id="cM" placeholder="Ej.: no ha venido a recogerlo"></label>'+
+      '<label class="check"><input type="checkbox" id="cA" checked> Enviar correo al cliente</label><div class="row"><button class="btn line sm" data-x="no">Volver</button><button class="btn sm" data-x="si">Cancelar pedido</button></div>',
+      function(sh){ sh.querySelector('[data-x=no]').onclick=closeSheet; sh.querySelector('[data-x=si]').onclick=function(){
+        run(api('api_cancelarComanda',S.auth,c.num,$('#cM',sh).value,$('#cA',sh).checked)).then(function(d){ closeSheet(); toast('Pedido cancelado'); draw(d); }); }; });
+  }
+  function respondida(c){ run(api('api_cancelarComanda',S.auth,c.num,'',false)).then(function(d){ toast('Consulta marcada como respondida'); draw(d); }); }
+  run(api('api_comandes',S.auth)).then(draw);
+};
+
+/* ---------- mis registros */
+Views.mios=function(){
+  $('#sub').textContent='Mis registros';
+  view.innerHTML='<h1>Mis registros</h1><div class="list" id="ml"><div class="empty">Cargando…</div></div>';
+  function draw(rows){
+    var el=$('#ml'); if(!el) return;
+    el.innerHTML=rows.length?rows.map(function(r){
+      var pill=r.anulada?'<span class="pill bad">Anulado</span>':(r.tipo==='Venta'?(r.estado==='Pendiente'?'<span class="pill bad">Por pagar</span>':r.estado==='En prueba'?'<span class="pill warn">En prueba</span>':'<span class="pill ok">Pagado</span>'):'<span class="pill warn">'+esc(r.estado)+'</span>');
+      return '<div class="item'+(r.anulada?' anul':'')+'"><div class="hd"><b>'+esc(r.tipo)+' · '+esc(r.titulo)+'</b><span class="amt">'+(r.total?eur(r.total):'')+'</span></div>'+
+        '<div class="small muted">'+esc(r.fecha)+' · '+esc(r.det.filter(Boolean).join(' · '))+'</div><div class="row">'+pill+
+        (r.anulable?'<button class="btn sm line" data-a="'+esc(r.id)+'" data-t="'+esc(r.tipo)+'">Anular</button>':'')+'</div></div>';
+    }).join(''):'<div class="empty">Aún no has registrado nada.</div>';
+    el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){
+      openSheet('<div class="grab"></div><h2>¿Anular este registro?</h2><p class="muted">Quedará marcado como anulado y no contará en stock ni en cuentas.</p><div class="row"><button class="btn line sm" data-x="no">No</button><button class="btn sm" data-x="si">Sí, anular</button></div>',
+        function(sh){ sh.querySelector('[data-x=no]').onclick=closeSheet; sh.querySelector('[data-x=si]').onclick=function(){
+          run(api('api_anular',S.auth,b.dataset.t,b.dataset.a)).then(function(r){ closeSheet(); toast('Anulado'); draw(r);
+            api('api_login',S.auth).then(function(x){ S.cat=x.catalogo; S.pend=x.pendientes; }); }); }; });
+    }; });
+  }
+  run(api('api_mios',S.auth)).then(draw);
+};
+
+
+/* ---------- v2 · 📦 Entrada de material · 🧮 Recuento · 📜 Registro */
+function triaArticle(titol,cb){
+  var q='', cat='Todo', cats=['Todo'].concat(S.cat.map(function(i){ return i.cat; }).filter(function(c,k,a){ return c&&a.indexOf(c)===k; }));
+  openSheet('<h2 style="margin:0">'+esc(titol)+'</h2><div class="search"><input id="pq" type="search" placeholder="Código (CNN-010) o nombre" autocomplete="off"></div>'+
+    '<div class="chips">'+cats.map(function(c){ return '<button class="chip" data-pc="'+esc(c)+'" aria-pressed="'+(c===cat)+'">'+esc(c)+'</button>'; }).join('')+'</div><div class="grid" id="pg"></div>',
+  function(sh){
+    function pinta(){ var t=q.trim().toLowerCase().replace(/\s+/g,''), its=S.cat.filter(function(i){ return i.tallas.length&&(cat==='Todo'||i.cat===cat)&&(!t||(i.nombre+' '+i.ref+' '+(i.marca||'')).toLowerCase().replace(/\s+/g,'').indexOf(t)>=0||i.ref.toLowerCase().replace('cnn-','')===t.replace('cnn-','')); });
+      var g=sh.querySelector('#pg'); g.innerHTML=its.length?its.map(function(i){ var n=i.tallas.reduce(function(s,x){ return s+Math.max(0,x.stock); },0);
+        return '<button class="card" data-pr="'+esc(i.ref)+'">'+img(i.fotos[0],'ph',i.nombre)+'<div class="bd"><div class="nm">'+esc(i.nombre)+'</div><div class="st">'+esc(i.ref)+' · '+n+' uds.</div></div></button>'; }).join(''):'<div class="empty" style="grid-column:1/-1">No hay artículos con ese código o nombre.</div>';
+      g.querySelectorAll('[data-pr]').forEach(function(b){ b.onclick=function(){ closeSheet(); cb(findItem(b.dataset.pr)); }; }); }
+    var inp=sh.querySelector('#pq'); inp.oninput=function(e){ q=e.target.value; pinta(); }; setTimeout(function(){ try{ inp.focus(); }catch(e){} },50);
+    sh.querySelectorAll('[data-pc]').forEach(function(b){ b.onclick=function(){ cat=b.dataset.pc; sh.querySelectorAll('[data-pc]').forEach(function(x){ x.setAttribute('aria-pressed',x===b); }); pinta(); }; });
+    pinta(); });
+}
+function capArticle(it,boto){
+  return '<div class="item" style="flex-direction:row;align-items:center;justify-content:space-between;padding:8px 10px"><span class="mrow">'+img(it.fotos[0],'mini',it.nombre)+
+    '<span><b>'+esc(it.nombre)+'</b><br><span class="small muted">'+esc(it.ref)+(it.marca?' · '+esc(it.marca):'')+'</span></span></span><button class="btn xs line" id="'+boto+'">Cambiar</button></div>';
+}
+Views.entrada=function(arg){
+  $('#sub').textContent='Entrada de material';
+  var f={ref:(arg&&arg.ref)||'',q:{},cu:'',prov:'',con:'',pag:'',notas:'',ticket:null,prev:''}, pag=(S.init&&S.init.pagadoCon)||[];
+  function draw(){
+    var it=f.ref?findItem(f.ref):null, n=0; Object.keys(f.q).forEach(function(k){ n+=(+f.q[k]||0); });
+    var cu=+String(f.cu).replace(',','.')||0;
+    view.innerHTML='<h1>📦 Entrada de material</h1><p class="muted small" style="margin-top:-8px">Ha llegado material para la botiga. Busca el artículo por su código, pon las unidades de cada talla y lo que ha costado. El stock se suma solo y queda todo en el registro.</p>'+
+      (it?capArticle(it,'eCh')+
+        (it.tallas.length?'<div class="item" style="gap:8px"><b style="font-size:15px">Unidades que han llegado</b>'+it.tallas.map(function(t){
+          return '<div class="row" style="flex-wrap:nowrap"><span><b>Talla '+esc(t.t)+'</b> <span class="small muted">· ahora '+t.stock+'</span></span>'+
+            '<input data-sq="'+esc(t.sku)+'" inputmode="numeric" pattern="[0-9]*" value="'+esc(f.q[t.sku]||'')+'" placeholder="0" style="width:84px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font:700 18px var(--display)"></div>'; }).join('')+
+          '<div class="small muted">Total: <b id="eN">'+n+'</b> uds.</div></div>'
+        :'<div class="demo">Este artículo no tiene tallas en «Stock por talla». Añade al menos una fila (p. ej. talla «Única»).</div>')+
+        '<label class="f">Coste por unidad (€) <span class="muted small">lo que le ha costado al club cada una</span><input id="eCu" inputmode="decimal" value="'+esc(f.cu)+'" placeholder="Ej.: 4,20"></label>'+
+        '<div class="small muted" id="eTot">'+(cu&&n?'Total de la entrada: <b>'+eur(cu*n)+'</b> · queda como precio de compra en el Inventario':'')+'</div>'+
+        '<label class="f">Proveedor<input id="eProv" value="'+esc(f.prov)+'" placeholder="Ej.: Vadox"></label>'+
+        '<label class="f">Descripción <span class="muted small">(pedido, albarán…)</span><input id="eCon" value="'+esc(f.con)+'" placeholder="Ej.: pedido de gorros de enero"></label>'+
+        '<div><div class="small" style="font-weight:600;margin-bottom:6px">Pagado con <span class="muted">(si ya está pagado)</span></div><div class="chips" style="flex-wrap:wrap">'+pag.map(function(x){ return '<button class="chip" data-p="'+esc(x)+'" aria-pressed="'+(x===f.pag)+'">'+esc(x)+'</button>'; }).join('')+'</div></div>'+
+        '<label class="f">Foto del albarán o factura <span class="muted small">(opcional)</span><input id="eTic" type="file" accept="image/*" capture="environment"></label>'+
+        (f.prev?'<img class="ticket-prev" src="'+f.prev+'" alt="Albarán">':'')+
+        '<label class="f">Notas (opcional)<input id="eNot" value="'+esc(f.notas)+'"></label>'+
+        '<button class="btn sun" id="eOk" '+(n?'':'disabled')+'>'+(n?'Registrar entrada · '+n+' uds.':'Pon las unidades')+'</button>'
+      :'<button class="btn sun" id="ePick">🔎 Buscar el artículo (código o nombre)</button>'+
+        '<div class="small muted">¿Es un producto que todavía no está en el Inventario? De momento añádelo en el documento (fila nueva en Inventario y sus tallas en Stock por talla); pronto se podrá hacer desde aquí.</div>');
+    function keep(){ view.querySelectorAll('[data-sq]').forEach(function(x){ var v=x.value.replace(/\D/g,''); if(v) f.q[x.dataset.sq]=v; else delete f.q[x.dataset.sq]; });
+      ['eCu:cu','eProv:prov','eCon:con','eNot:notas'].forEach(function(p){ var q=p.split(':'), el=$('#'+q[0]); if(el) f[q[1]]=el.value; }); }
+    var pk=$('#ePick'); if(pk) pk.onclick=function(){ triaArticle('¿Qué ha llegado?',function(i){ f.ref=i.ref; f.q={}; draw(); }); };
+    var ch=$('#eCh'); if(ch) ch.onclick=function(){ keep(); triaArticle('¿Qué ha llegado?',function(i){ f.ref=i.ref; f.q={}; draw(); }); };
+    view.querySelectorAll('[data-sq]').forEach(function(x){ x.oninput=function(){ keep(); var n2=0; Object.keys(f.q).forEach(function(k){ n2+=(+f.q[k]||0); }); $('#eN').textContent=n2; var b=$('#eOk'); b.disabled=!n2; b.textContent=n2?'Registrar entrada · '+n2+' uds.':'Pon las unidades';
+      var c2=+String(f.cu).replace(',','.')||0; $('#eTot').innerHTML=c2&&n2?'Total de la entrada: <b>'+eur(c2*n2)+'</b> · queda como precio de compra en el Inventario':''; }; });
+    var ecu=$('#eCu'); if(ecu) ecu.oninput=function(){ keep(); var n2=0; Object.keys(f.q).forEach(function(k){ n2+=(+f.q[k]||0); }); var c2=+String(f.cu).replace(',','.')||0; $('#eTot').innerHTML=c2&&n2?'Total de la entrada: <b>'+eur(c2*n2)+'</b> · queda como precio de compra en el Inventario':''; };
+    view.querySelectorAll('[data-p]').forEach(function(b){ b.onclick=function(){ keep(); f.pag=f.pag===b.dataset.p?'':b.dataset.p; draw(); }; });
+    var tic=$('#eTic'); if(tic) tic.onchange=function(e){ keep(); var file=e.target.files[0]; if(!file) return; shrink(file,function(d){ f.prev=d; f.ticket={b64:d.split(',')[1],mime:'image/jpeg'}; draw(); }); };
+    var ok=$('#eOk'); if(ok) ok.onclick=function(){ keep();
+      var ls=Object.keys(f.q).map(function(k){ return {sku:k,cant:+f.q[k]}; }).filter(function(l){ return l.cant>0; });
+      if(!ls.length) return;
+      run(api('api_entrada',S.auth,{ref:f.ref,lineas:ls,costUnit:f.cu,proveedor:f.prov,concepto:f.con,pagadoCon:f.pag,notas:f.notas,ticket:f.ticket})).then(function(r){
+        S.cat=r.catalogo; store('bt_ses',null); toast('✓ Entrada registrada: '+r.uds+' uds.'+(r.total?' · '+eur(r.total):''));
+        f={ref:'',q:{},cu:'',prov:f.prov,con:'',pag:'',notas:'',ticket:null,prev:''}; draw(); window.scrollTo(0,0); });
+    };
+  }
+  draw();
+};
+Views.recompte=function(arg){
+  $('#sub').textContent='Recuento';
+  var f={ref:(arg&&arg.ref)||'',c:{},motiu:''};
+  function draw(){
+    var it=f.ref?findItem(f.ref):null, dif=0;
+    if(it) it.tallas.forEach(function(t){ if(f.c[t.sku]!==undefined&&f.c[t.sku]!=='') dif+=Math.abs((+f.c[t.sku])-t.stock); });
+    view.innerHTML='<h1>🧮 Recuento</h1><p class="muted small" style="margin-top:-8px">Cuenta lo que hay de verdad y escríbelo. Si no coincide con el sistema, se apunta la diferencia como <b>ajuste</b> en el registro (con quién y por qué). Las tallas que dejes vacías no se tocan.</p>'+
+      (it?capArticle(it,'rCh')+'<div class="item" style="gap:8px"><div class="row small muted" style="flex-wrap:nowrap"><span>Talla</span><span>Sistema · <b>Hay</b></span></div>'+it.tallas.map(function(t){
+          var v=f.c[t.sku], d=v===undefined||v===''?null:(+v)-t.stock;
+          return '<div class="row" style="flex-wrap:nowrap"><span><b>'+esc(t.t)+'</b>'+(d?' <span class="pill '+(d<0?'bad':'warn')+'">'+(d>0?'+':'')+d+'</span>':d===0?' <span class="pill ok">✓</span>':'')+'</span><span style="display:flex;align-items:center;gap:10px"><span class="muted">'+t.stock+'</span>'+
+            '<input data-rc="'+esc(t.sku)+'" inputmode="numeric" pattern="[0-9]*" value="'+esc(v===undefined?'':v)+'" placeholder="—" style="width:74px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font:700 18px var(--display)"></span></div>'; }).join('')+'</div>'+
+        '<label class="f">Motivo <span class="muted small">(obligatorio si hay diferencias)</span><input id="rMot" value="'+esc(f.motiu)+'" placeholder="Ej.: recuento de enero · 1 prenda rota"></label>'+
+        '<button class="btn sun" id="rOk">'+(dif?'Guardar el recuento · ajustar '+dif+' uds.':'Guardar el recuento')+'</button>'+
+        '<button class="btn line" id="rReg">📜 Ver los movimientos de este artículo</button>'
+      :'<button class="btn sun" id="rPick">🔎 Elegir el artículo que cuentas</button>');
+    function keep(){ view.querySelectorAll('[data-rc]').forEach(function(x){ var v=x.value.replace(/\D/g,''); if(v!=='') f.c[x.dataset.rc]=v; else delete f.c[x.dataset.rc]; }); var m=$('#rMot'); if(m) f.motiu=m.value; }
+    var pk=$('#rPick'); if(pk) pk.onclick=function(){ triaArticle('¿Qué artículo cuentas?',function(i){ f.ref=i.ref; f.c={}; draw(); }); };
+    var ch=$('#rCh'); if(ch) ch.onclick=function(){ triaArticle('¿Qué artículo cuentas?',function(i){ f.ref=i.ref; f.c={}; draw(); }); };
+    view.querySelectorAll('[data-rc]').forEach(function(x){ x.onchange=function(){ keep(); draw(); }; });
+    var rr=$('#rReg'); if(rr) rr.onclick=function(){ go('registre',{ref:f.ref}); };
+    var ok=$('#rOk'); if(ok) ok.onclick=function(){ keep();
+      if(!Object.keys(f.c).length){ toast('Escribe lo que hay de alguna talla',true); return; }
+      run(api('api_recompte',S.auth,f.ref,f.c,f.motiu)).then(function(r){ S.cat=r.catalogo; store('bt_ses',null); toast(r.canvis?'✓ Recuento guardado · '+r.canvis+(r.canvis===1?' talla ajustada':' tallas ajustadas'):'✓ Todo cuadra, no hay que ajustar nada'); f.c={}; f.motiu=''; draw(); });
+    };
+  }
+  draw();
+};
+Views.registre=function(arg){
+  var ref=(arg&&arg.ref)||'';
+  $('#sub').textContent='Registro';
+  view.innerHTML='<h1>📜 Registro</h1><p class="muted small" style="margin-top:-8px">Cada movimiento de stock: quién, cuándo y qué. También está en la hoja <b>App_Registre</b> del Inventario. No se borra nunca nada: los errores se corrigen con otro movimiento.</p>'+
+    (ref?'<div class="row"><span class="pill warn">Solo '+esc(ref)+'</span><button class="btn xs line" id="rgAll">Ver todos</button></div>':'')+'<div class="list" id="rgL"><div class="empty">Cargando…</div></div>';
+  var ra=$('#rgAll'); if(ra) ra.onclick=function(){ go('registre',null,true); };
+  api('api_registre',S.auth,ref).then(function(ls){
+    var el=$('#rgL'); if(!el) return;
+    el.innerHTML=ls.length?ls.map(function(x){ var d=+x.d||0;
+      return '<div class="item" style="gap:4px"><div class="hd"><b>'+esc(x.accio)+'</b><span class="amt" style="font-size:20px;color:'+(d>0?'var(--ok)':d<0?'var(--bad)':'var(--muted)')+'">'+(d>0?'+':'')+d+'</span></div>'+
+        '<div class="small">'+esc(x.art||x.ref)+(x.talla?' · talla <b>'+esc(x.talla)+'</b>':'')+(x.ab!==''&&x.de!==''?' · stock '+esc(x.ab)+' → <b>'+esc(x.de)+'</b>':'')+'</div>'+
+        '<div class="small muted">'+esc(x.data)+' '+esc(x.hora)+' · '+esc(x.qui)+(x.imp!==''?' · '+eur(x.imp):'')+(x.det?' · '+esc(x.det):'')+'</div></div>'; }).join('')
+      :'<div class="empty">Todavía no hay movimientos'+(ref?' de este artículo':'')+'. Se apuntan a partir de ahora.</div>';
+  }).catch(function(e){ var el=$('#rgL'); if(el) el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
+};
+/* ---------------------------------------------------------------- arranque */
+function start(){
+  // v2: amb la sessió guardada al mòbil, l'inici surt al moment i les dades es posen al dia en segon pla
+  var a0=store('cnn_auth'), s0=store('bt_ses'), i0=store('bt_init');
+  if(!DEMO&&a0&&a0.nombre&&s0&&s0.nombre===a0.nombre&&i0){
+    S.init=i0; if(i0.logo) $('#logoSlot').innerHTML=img(i0.logo,'logo','Escudo del club');
+    var r0=s0.r; S.auth=a0; S.nombre=r0.nombre; S.compras=r0.compras; S.material=!!r0.material; S.cat=r0.catalogo||[]; S.pend=r0.pendientes||[]; S.ncom=r0.comandes||0; S.ofertes=r0.ofertes||[]; S.dip=r0.diposit||0; S.stack=[];
+    go('home',null,true);
+    api('api_inicio').then(function(init){ S.init=init; store('bt_init',init); }).catch(function(){});
+    api('api_login',a0).then(function(r){ var cur=S.current&&S.current.name; S.compras=r.compras; S.material=!!r.material; S.cat=r.catalogo||[]; S.pend=r.pendientes||[]; S.ncom=r.comandes||0; S.ofertes=r.ofertes||[]; S.dip=r.diposit||0;
+      store('bt_ses',{nombre:a0.nombre,r:r,t:Date.now()}); if(cur==='home'&&!overlay.innerHTML) go('home',null,true); })
+      .catch(function(e){ if(/PIN|Identif/.test(e.message||'')){ forget('cnn_auth'); forget('bt_ses'); go('login',null,true); } });
+    return;
+  }
+  run(api('api_inicio')).then(function(init){ if(!DEMO) store('bt_init',init);
+    S.init=init; var a=store('cnn_auth');
+    if(init.logo) $('#logoSlot').innerHTML=img(init.logo,'logo','Escudo del club');
+    if(a&&a.nombre&&init.personal.indexOf(a.nombre)>=0){
+      api('api_login',a).then(function(r){ setSession(a,r); go('home',null,true); }).catch(function(){ forget('cnn_auth'); go('login',null,true); });
+    } else go('login',null,true);
+  }).catch(function(){ view.innerHTML='<div class="empty">No se ha podido conectar. Revisa la conexión y vuelve a abrir el enlace.</div>'; });
+}
+
+/* ---------------------------------------------------------------- modo demostración */
+var DEMO_OF=[{nom:'Pack dessuadora + samarreta',tipus:'PACK',grups:[['CNN-003'],['CNN-004']],preu:40},{nom:'Rebaixes de banyadors',tipus:'REBAIXA',cats:['bañadores','banyadors'],pct:20}];
+var Demo = (function(){
+  var D=window.DEMO_DATA||{catalogo:[],fotos:{}};
+  var db={ventas:[],compras:[],ent:[],n:1};
+  try{ var s=sessionStorage.getItem('cnn_demo'); if(s) db=JSON.parse(s); }catch(e){}
+  db.ent=db.ent||[];
+  function deps(){ var d={}; db.ent.forEach(function(e){ if(e.anulada) return; d[e.persona]=d[e.persona]||{}; if(/^Per vendre/.test(e.tipo)) d[e.persona][e.sku]=(d[e.persona][e.sku]||0)+e.cant; else if(/^Retorn/.test(e.tipo)) d[e.persona][e.sku]=(d[e.persona][e.sku]||0)-e.cant; });
+    db.ventas.forEach(function(v){ if(v.anulada||!v.dip) return; d[v.quien]=d[v.quien]||{}; v.lineas.forEach(function(l){ d[v.quien][l.sku]=(d[v.quien][l.sku]||0)-l.cant; }); }); return d; }
+  function save(){ try{ sessionStorage.setItem('cnn_demo',JSON.stringify(db)); }catch(e){} }
+  function chk(a){ if(!a||a.pin!=='1234') throw new Error('PIN incorrecto. En la demo es 1234.'); return a.nombre; }
+  function cat(){
+    var mov={}; (db.ent||[]).forEach(function(e){ if(!e.anulada) mov[e.sku]=(mov[e.sku]||0)+(/^Retorn/.test(e.tipo)?1:-1)*e.cant; });
+    db.ventas.forEach(function(v){ if(!v.anulada&&!v.dip) v.lineas.forEach(function(l){ if(!l.dev) mov[l.sku]=(mov[l.sku]||0)-l.cant; }); });
+    db.compras.forEach(function(c){ if(!c.anulada&&c.sku) mov[c.sku]=(mov[c.sku]||0)+c.cant; });
+    return D.catalogo.map(function(i){ var x=JSON.parse(JSON.stringify(i)); x.tallas.forEach(function(t){ t.stock+= (mov[t.sku]||0); }); return x; });
+  }
+  function pend(){ return db.ventas.filter(function(v){ return /Pendiente|En prueba/.test(v.estado)&&!v.anulada&&v.lineas.some(function(l){ return !l.dev; }); }).map(function(v){ var ls=v.lineas.filter(function(l){ return !l.dev; });
+    return {id:v.id,fecha:v.fecha,vendedor:v.quien,comprador:v.comprador,estado:v.estado,transf:!!v.transf,concepto:v.concepto||v.id,total:ls.reduce(function(s,l){ return s+l.pvp*l.cant; },0),uds:ls.reduce(function(s,l){ return s+l.cant; },0),
+      lineas:ls.map(function(l){ return l.cant+' × '+l.nombre+' ('+l.t+')'; }),items:ls.map(function(l){ return {lin:l.lin,ref:l.ref,sku:l.sku,art:l.nombre,talla:l.t,cant:l.cant,tot:l.pvp*l.cant}; })}; }); }
+  function hoy(){ var d=new Date(); return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+  return {
+    api_inicio:function(){ return {personal:['Jaime González','Marta (recepción)','Pol (monitor)'],tiposCompra:['Reposición de botiga','Material deportivo','Comida / avituallamiento','Desplazamiento','Otros'],mediosPago:['Efectivo','Tarjeta (datáfono)','Transferencia'],pagadoCon:['Tarjeta del club','Efectivo de caja','Dinero propio (reembolsar)'],franges:['17:30 – 18:30','18:30 – 19:30','19:30 – 20:30'],llindar:5,transf:true}; },
+    api_codi:function(a,c){ chk(a); if(String(c).trim().toUpperCase()!=='PROVA10') throw new Error('El codi «'+String(c).toUpperCase()+'» no és vàlid o ha caducat.'); return {nom:'Codi de prova',tipus:'CODI',codi:'PROVA10',tots:true,pct:10}; },
+    api_login:function(a){ var n=chk(a); return {ofertes:DEMO_OF,nombre:n,compras:true,catalogo:cat(),pendientes:pend(),comandes:this.com.filter(function(c){ return /Nova|Preparada|Consulta oberta/.test(c.estat); }).length,diposit:(this.api_entregues(a).meu||[]).reduce(function(s,x){ return s+x.cant; },0)}; },
+    api_entregues:function(a){ var n=chk(a), c=cat(), ps={}; c.forEach(function(i){ i.tallas.forEach(function(t){ ps[t.sku]={nombre:i.nombre,talla:t.t,pvp:i.pvp}; }); }); var d=deps();
+      var res=Object.keys(d).map(function(p){ return {persona:p,items:Object.keys(d[p]).filter(function(k){ return d[p][k]>0; }).map(function(k){ var x=ps[k]; return {sku:k,nombre:x.nombre,talla:x.talla,pvp:x.pvp,cant:d[p][k]}; })}; }).filter(function(x){ return x.items.length; });
+      return {personal:['Jaime González','Marta (recepción)','Pol (monitor)'],tipos:['Ús propi (per a ell/ella)','Per vendre (dipòsit)','Retorn a la botiga'],diposits:res,meu:(res.filter(function(x){ return x.persona===n; })[0]||{items:[]}).items,
+        ultimes:db.ent.filter(function(e){ return !e.anulada; }).slice().reverse().map(function(e){ var x=ps[e.sku]; return {id:e.id,fecha:e.fecha,persona:e.persona,tipo:e.tipo,art:x.nombre,talla:x.talla,cant:e.cant,notas:e.notas}; }),catalogo:c}; },
+    api_entrega:function(a,e){ chk(a); if(!e.persona) throw new Error('¿A quién se le da?'); var id='E-DEMO-'+(db.n++);
+      if(/^Retorn/.test(e.tipo)){ var dd=deps()[e.persona]||{}; e.lineas.forEach(function(l){ if((dd[l.sku]||0)<l.cant) throw new Error(e.persona+' no tiene tantas unidades para devolver.'); }); }
+      e.lineas.forEach(function(l){ db.ent.push({id:id,fecha:hoy(),persona:e.persona,tipo:e.tipo,sku:l.sku,cant:l.cant,notas:e.notas||''}); }); save(); return this.api_entregues(a); },
+    api_anulaEntrega:function(a,id){ chk(a); db.ent.forEach(function(e){ if(e.id===id) e.anulada=true; }); save(); return this.api_entregues(a); },
+    com:[
+      {num:'C-261105-001',tipus:'Comanda',data:'05/11/2026',hora:'10:42',nom:'Laia Puig Serra',tel:'612345678',mail:'laia@example.com',ned:'Pol Puig',com:'És per a la competició del dia 20',estat:'Nova',lliu:'',drec:'',franja:'',total:44,pag:'Transferència',
+        linies:[{lin:1,ref:'CNN-003',sku:'CNN-003-12',art:'Sudadera con capucha',talla:'12',prova:true,qt:1,pvp:32,tot:32},{lin:2,ref:'CNN-004',sku:'CNN-004-M',art:'Camiseta algodón «Club Natació»',talla:'M',prova:false,qt:1,pvp:12,tot:12}]},
+      {num:'C-261104-003',tipus:'Comanda',data:'04/11/2026',hora:'19:15',nom:'Marc Soler Vila',tel:'699112233',mail:'marc@example.com',ned:'',com:'',estat:'Preparada',lliu:'Jaime González',drec:'06/11/2026',franja:'18:30 – 19:30',total:18,pag:'Targeta (datàfon)',
+        linies:[{lin:1,ref:'CNN-001',sku:'CNN-001-10',art:'Pantalón corto algodón (C.N. NAVÀS)',talla:'10',prova:false,qt:1,pvp:18,tot:18}]},
+      {num:'Q-261103-001',tipus:'Consulta',data:'03/11/2026',hora:'21:02',nom:'Núria Camps Roca',tel:'633445566',mail:'nuria@example.com',ned:'Arlet',com:'En necessitaria 2',estat:'Consulta oberta',lliu:'',drec:'',franja:'',total:0,
+        linies:[{lin:1,ref:'CNN-003',sku:'CNN-003-S',art:'Sudadera con capucha',talla:'S',prova:false,qt:2,pvp:32,tot:0}]}
+    ],
+    api_comandes:function(a){ chk(a); var t={}; cat().forEach(function(i){ t[i.ref]=i.tallas.map(function(x){ return {t:x.t,sku:x.sku,stock:x.stock}; }); });
+      var ob=this.com.filter(function(c){ return /Nova|Preparada|Consulta oberta/.test(c.estat); }), tc=this.com.filter(function(c){ return ob.indexOf(c)<0; });
+      return JSON.parse(JSON.stringify({oberts:ob,tancats:tc,talles:t,propostes:this.props||[]})); },
+    _c:function(n){ return this.com.filter(function(c){ return c.num===n; })[0]; },
+    api_prepararComanda:function(a,n,o){ chk(a); var c=this._c(n); c.estat='Preparada'; c.lliu=o.lliurador; var d=o.data.split('-'); c.drec=d[2]+'/'+d[1]+'/'+d[0]; c.franja=o.franja; return {ok:true,avisat:o.avisar,dades:this.api_comandes(a)}; },
+    api_lliurarComanda:function(a,n,o){ var q=chk(a), c=this._c(n), self=this; c.estat='Lliurada'; c.linies.forEach(function(l){ var s=o.finals[l.lin]||l.sku; l.tfinal=s.split('-').pop(); });
+      var pen=o.medio==='Transferencia'&&!o.rebuda; c.cobrat=pen?'transf':'ok'; c.venda='V-DEMO-'+db.n;
+      db.ventas.push({id:'V-DEMO-'+(db.n++),quien:q,comprador:c.nom,estado:pen?'Pendiente':'Pagado',transf:pen,concepto:c.num,total:c.total,lineas:c.linies.map(function(l,k){ return {lin:k+1,ref:l.ref,sku:o.finals[l.lin]||l.sku,cant:l.qt,nombre:l.art,t:l.tfinal,pvp:l.tot/l.qt}; }),fecha:hoy(),t:Date.now()}); save();
+      return {ok:true,pendent:pen,total:c.total,dades:this.api_comandes(a),catalogo:cat(),pendientes:pend()}; },
+    api_buscaInscrit:function(a,q){ chk(a); var w=String(q).toLowerCase(); return [{k:2,ned:'Pol Puig Serra',tut:'Joan Puig',mail:'j•••@example.com',tel:'6•• ••• •78',teMail:true},{k:3,ned:'Arlet Camps Roca',tut:'Núria Roca',mail:'n•••@example.com',tel:'6•• ••• •66',teMail:true},{k:4,ned:'Marc Soler Vila',tut:'',mail:'m•••@example.com',tel:'6•• ••• •33',teMail:true}].filter(function(r){ return (r.ned+' '+r.tut).toLowerCase().indexOf(w)>=0; }); },
+    api_avisVenda:function(a,id,c){ chk(a); return {dest:'Joan Puig (Pol Puig Serra)',total:25,wa:{club:'34722411723',directe:false},tel:'34612345678',mail:c.insc?'j•••@example.com':(c.mail||''),text:'Hola Joan! 👋 Et passem el detall del material de la botiga del Club Natació Navàs:\n\n• 1 × Banyador (M) — 25,00 €\n\n*Total a pagar: 25,00 €*\n\nPots pagar-ho a la piscina en efectiu o amb targeta.\n\nMoltes gràcies!\nClub Natació Navàs 🏊'}; },
+    api_correuVenda:function(a,id,c){ chk(a); return {ok:true,mail:c.insc?'j•••@example.com':c.mail}; },
+    api_unirComandes:function(a,d,o){ chk(a); var A=this.com.filter(function(x){ return x.num===d; })[0], B=this.com.filter(function(x){ return x.num===o; })[0]; A.linies=A.linies.concat(B.linies); A.total+=B.total; this.com=this.com.filter(function(x){ return x!==B; }); return this.api_comandes(a); },
+    api_avisComanda:function(a,n){ chk(a); return {tel:'34612345678',text:'Hola! Comanda '+n+'…'}; },
+    api_proposta:function(a,v){ chk(a); this.props=(this.props||[]); this.props.unshift({data:hoy().slice(0,5)+'/2026',per:'Jaime González',nom:v.nom,ned:v.ned,arts:v.refs.length,estat:'Enviada',num:''}); return {ok:true,mail:v.insc?'j•••@example.com':v.mail,caduca:'20/11/2026'}; },
+    api_comandaInterna:function(a,v){ chk(a); if(v.insc){ v.mail='joan@example.com'; v.tel='612345678'; } var c=cat(), tot=0, ls=v.lineas.map(function(l,k){ var it,t; c.forEach(function(i){ i.tallas.forEach(function(x){ if(x.sku===l.sku){ it=i; t=x; } }); }); tot+=it.pvp*l.cant; return {lin:k+1,ref:it.ref,sku:l.sku,art:it.nombre,talla:t.t,prova:false,qt:l.cant,pvp:it.pvp,tot:it.pvp*l.cant}; });
+      var ca={'Efectivo':'Efectiu','Tarjeta (datáfono)':'Targeta (datàfon)','Transferencia':'Transferència'}, num='C-DEMO-'+(db.n++);
+      this.com.unshift({num:num,tipus:'Comanda',data:hoy().slice(0,5)+'/2026',hora:hoy().slice(6),nom:v.nom,tel:v.tel,mail:v.mail,ned:v.ned,com:v.notas,estat:'Nova',lliu:'',drec:'',franja:'',total:tot,pag:ca[v.pag],linies:ls});
+      return {num:num,total:tot,avisat:v.avisar!==false&&!!v.mail,mail:v.mail,catalogo:cat()}; },
+    api_cancelarComanda:function(a,n){ chk(a); var c=this._c(n); c.estat=c.tipus==='Consulta'?'Consulta resposta':'Cancel·lada'; return this.api_comandes(a); },
+    api_venta:function(a,v){ var n=chk(a), c=cat(), tot=0, ls=v.lineas.map(function(l){ var it,t; c.forEach(function(i){ i.tallas.forEach(function(x){ if(x.sku===l.sku){ it=i; t=x; } }); }); tot+=it.pvp*l.cant; return {sku:l.sku,cant:l.cant,nombre:it.nombre,t:t.t,ref:it.ref,pvp:it.pvp,cat:it.cat,lin:0}; }); ls.forEach(function(l,k){ l.lin=k+1; });
+      var cc=calculaOfertes(ls.map(function(l,k){ return {k:k,ref:l.ref,cat:l.cat,pvp:l.pvp,qt:l.cant}; }),DEMO_OF,v.codi?{nom:'Codi de prova',tipus:'CODI',codi:'PROVA10',tots:true,pct:10}:null,v.manual);
+      tot=cc.total; ls.forEach(function(l,k){ l.pvp=cc.linies[k].total/l.cant; });
+      var tr=v.estado==='Pagado'&&v.medio==='Transferencia', est=tr?'Pendiente':v.estado;
+      if(v.diposit){ var dd=deps()[n]||{}; v.lineas.forEach(function(l){ if((dd[l.sku]||0)<l.cant) throw new Error('En tu material no tienes tantas unidades de ese artículo.'); }); }
+      var id='V-DEMO-'+(db.n++); db.ventas.push({id:id,quien:n,dip:!!v.diposit,comprador:v.comprador,estado:est,transf:tr,total:Math.round(tot*100)/100,lineas:ls,fecha:hoy(),t:Date.now()}); save();
+      return {id:id,total:Math.round(tot*100)/100,estado:est,transf:tr,catalogo:cat(),pendientes:pend()}; },
+    api_compra:function(a,c){ var n=chk(a); if(!String(c.concepto||'').trim()) throw new Error('Escribe qué se ha comprado.');
+      if(c.tipo==='Reposición de botiga'&&!c.sku) throw new Error('Elige el artículo y la talla que han llegado.');
+      if(c.tipo!=='Reposición de botiga'&&!(parseFloat(String(c.importe).replace(',','.'))>0)) throw new Error('Indica el importe.');
+      db.compras.push({id:'C-DEMO-'+(db.n++),quien:n,tipo:c.tipo,sku:c.tipo==='Reposición de botiga'?c.sku:'',cant:c.cant,concepto:c.concepto,importe:parseFloat(String(c.importe).replace(',','.'))||0,pagado:c.pagadoCon,fecha:hoy(),t:Date.now()}); save();
+      return {id:'ok',catalogo:cat()}; },
+    api_cobrar:function(a,id){ chk(a); db.ventas.forEach(function(v){ if(v.id===id) v.estado='Pagado'; }); save(); return {pendientes:pend(),catalogo:cat()}; },
+    api_devolver:function(a,id,lin){ chk(a); db.ventas.forEach(function(v){ if(v.id===id) v.lineas.forEach(function(l){ if(!lin||String(l.lin)===String(lin)) l.dev=true; }); }); save(); return {pendientes:pend(),catalogo:cat()}; },
+    api_cambiarTalla:function(a,id,lin,sku){ chk(a); var c=cat(); db.ventas.forEach(function(v){ if(v.id===id) v.lineas.forEach(function(l){ if(String(l.lin)===String(lin)){ l.sku=sku; c.forEach(function(i){ i.tallas.forEach(function(t){ if(t.sku===sku) l.t=t.t; }); }); } }); }); save(); return {pendientes:pend(),catalogo:cat()}; },
+    api_mios:function(a){ var n=chk(a);
+      var r=db.ventas.filter(function(v){ return v.quien===n; }).map(function(v){ return {tipo:'Venta',id:v.id,t:v.t,titulo:v.comprador,total:v.total,estado:v.estado,anulada:!!v.anulada,det:v.lineas.map(function(l){ return l.cant+' × '+l.nombre; }),fecha:v.fecha,anulable:!v.anulada}; })
+        .concat(db.compras.filter(function(c){ return c.quien===n; }).map(function(c){ return {tipo:'Compra',id:c.id,t:c.t,titulo:c.concepto,total:c.importe,estado:c.tipo,anulada:!!c.anulada,det:[c.pagado||''],fecha:c.fecha,anulable:!c.anulada}; }));
+      return r.sort(function(x,y){ return y.t-x.t; }); },
+    api_anular:function(a,t,id){ chk(a); (t==='Venta'?db.ventas:db.compras).forEach(function(x){ if(x.id===id) x.anulada=true; }); save(); return this.api_mios(a); }
+  };
+})();
+
+start();
+})();
+</script>
+<div id="inst" role="dialog" aria-label="Instal·lar la botiga al mòbil">
+  <img src="icon-192.png" alt="">
+  <div><b>Tingues la botiga al mòbil</b><p id="instTxt"></p><div class="row"><button id="bInst" hidden>Instal·lar</button><button id="bTanca">Ara no</button></div></div>
+<script>
+// Ajuda per instal·lar (només si no està instal·lada i no s'ha tancat abans)
+function llegeix(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function desa(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+var instal = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var mobil = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || ios;
+var box = document.getElementById('inst'), txt = document.getElementById('instTxt'), bInst = document.getElementById('bInst'), prompt = null;
+function mostra() { if (!instal && mobil && !llegeix('cnn_inst_no')) setTimeout(function () { box.classList.add('on'); }, 2500); }
+document.getElementById('bTanca').onclick = function () { box.classList.remove('on'); desa('cnn_inst_no', '1'); };
+if (ios) { txt.innerHTML = 'Toca <span class="ios-ic" aria-label="Compartir"></span> <b>Compartir</b> (a baix) i després <b>«Afegeix a la pantalla d\'inici»</b>.'; mostra(); }
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); prompt = e; txt.textContent = 'Afegeix-la a la pantalla d\'inici amb l\'escut del club i obre-la com una app.'; bInst.hidden = false; mostra();
+});
+bInst.onclick = function () { if (!prompt) return; prompt.prompt(); prompt.userChoice.finally(function () { box.classList.remove('on'); prompt = null; }); };
+window.addEventListener('appinstalled', function () { box.classList.remove('on'); desa('cnn_inst_no', '1'); });
+if (!ios && mobil) { txt.textContent = 'Al menú del navegador (⋮) tria «Instal·lar l\'aplicació» o «Afegir a la pantalla d\'inici».'; setTimeout(function () { if (!prompt) mostra(); }, 4000); }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
+
+
+</script>
+</body>
+</html>
