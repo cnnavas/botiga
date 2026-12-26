@@ -723,18 +723,20 @@ function consulta(i,t){
 
 /* ------------------------------------------------ v2 · menú lateral ☰ (noi / noia / infantil · productes · temporada) */
 var PERA_TXT={Noi:'👦 Noi',Noia:'👧 Noia',Infantil:'🧒 Infantil'};
-function tempAct(){ var d=new Date(), y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1; return [String(y).slice(2)+'-'+String(y+1).slice(2), String(y)+'-'+String(y+1).slice(2), String(y)+'/'+String(y+1), String(y+1), String(y)+'-'+String(y+1)]; }
+// temporada actual (de setembre a agost): «26/27», «26-27», «2026/27», «2026-2027»…  · columna Temporada buida = temporades anteriors
+function tempAct(){ var d=new Date(), y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1, a=String(y), b=String(y+1);
+  return [a.slice(2)+'/'+b.slice(2), a.slice(2)+'-'+b.slice(2), a+'/'+b.slice(2), a+'-'+b.slice(2), a+'/'+b, a+'-'+b]; }
+function esAct(i){ return tempAct().indexOf(String(i.temporada||'').replace(/\s+/g,'').replace(/^temporada/i,''))>=0; }
 function passaMenu(i){
   if(S.pera&&!(i.pera===S.pera||(i.pera==='Unisex'&&S.pera!=='Infantil'))) return false;
-  if(S.temp){ var t=String(i.temporada||'').trim(), act=tempAct().indexOf(t)>=0||!t;
-    if(S.temp==='_act'&&!act) return false; if(S.temp==='_ant'&&act) return false; }
+  if(S.temp){ var act=esAct(i); if(S.temp==='_act'&&!act) return false; if(S.temp==='_ant'&&act) return false; }
   return true;
 }
 function obreMenu(){
   if(!S.cat||!S.cat.items) return;
   var its=S.cat.items, compta=function(f){ return its.filter(f).length; };
   var cats=its.map(function(i){ return i.cat; }).filter(function(c,k,a){ return c&&a.indexOf(c)===k; });
-  var hiHaInf=its.some(function(i){ return i.pera==='Infantil'; }), hiHaAnt=its.some(function(i){ var t=String(i.temporada||'').trim(); return t&&tempAct().indexOf(t)<0; });
+  var hiHaInf=its.some(function(i){ return i.pera==='Infantil'; }), hiHaAnt=its.some(esAct)&&its.some(function(i){ return !esAct(i); });
   function op(attr,val,txt,n){ var on=attr==='tot'?(!S.pera&&!S.temp&&S.filtre==='Tot'):attr==='cat'?S.filtre===val:S[attr]===val;
     return '<button class="op" data-a="'+attr+'" data-v="'+esc(val)+'" aria-pressed="'+on+'"><span>'+txt+'</span><small>'+n+'</small></button>'; }
   var d=document.createElement('div'); d.className='drawer'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Menú de la botiga');
@@ -743,7 +745,7 @@ function obreMenu(){
     '<h3>Per a</h3>'+op('pera','Noi','👦 Noi',compta(function(i){ return i.pera==='Noi'||i.pera==='Unisex'; }))+op('pera','Noia','👧 Noia',compta(function(i){ return i.pera==='Noia'||i.pera==='Unisex'; }))+
       (hiHaInf?op('pera','Infantil','🧒 Infantil',compta(function(i){ return i.pera==='Infantil'; })):'')+
     '<h3>Productes</h3>'+cats.map(function(c){ return op('cat',c,esc(c),compta(function(i){ return i.cat===c; })); }).join('')+
-    (hiHaAnt?'<h3>Temporada</h3>'+op('temp','_act','✨ Aquesta temporada',compta(function(i){ var t=String(i.temporada||'').trim(); return !t||tempAct().indexOf(t)>=0; }))+op('temp','_ant','🗂️ Temporades anteriors',compta(function(i){ var t=String(i.temporada||'').trim(); return t&&tempAct().indexOf(t)<0; })):'')+
+    (hiHaAnt?'<h3>Temporada</h3>'+op('temp','_act','✨ Aquesta temporada',compta(esAct))+op('temp','_ant','🗂️ Temporades anteriors',compta(function(i){ return !esAct(i); })):'')+
     '<div style="margin-top:auto;padding-top:16px"><a href="personal.html" class="small muted" style="text-decoration:none">🔒 Accés del personal del club</a></div></div>';
   document.body.appendChild(d);
   function tanca(){ d.remove(); }
