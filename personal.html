@@ -485,14 +485,17 @@ function closeSheet(){ overlay.innerHTML=''; }
 var Views = {};
 
 Views.login = function(){
-  $('#sub').textContent='Material del club';
-  var names=(S.init&&S.init.personal)||[];
-  view.innerHTML = (DEMO?'<div class="demo">Modo demostración: precios y stock inventados. Nada se guarda en el club. Usa el PIN <b>1234</b>.</div>':'')+
-    (S.init&&S.init.logo?img(S.init.logo,'logo-big','Escudo del club'):'')+
-    '<h1>¿Quién eres?</h1><p class="muted">Elige tu nombre. El PIN te lo da la junta.</p>'+
-    (names.length?'<div class="names">'+names.map(function(n){ return '<button class="name-btn" data-n="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>'
-      :'<div class="empty">Todavía no hay nadie dado de alta.<br>La junta debe añadir nombres y PIN en la hoja <b>App_Personal</b>.</div>');
-  view.querySelectorAll('[data-n]').forEach(function(b){ b.onclick=function(){ pinPad(b.dataset.n); }; });
+  // v2: sin lista de nombres. Solo para el equipo técnico y el personal del club: se escribe el nombre y el PIN.
+  $('#sub').textContent='Solo personal del club';
+  view.innerHTML = (S.init&&S.init.logo?img(S.init.logo,'logo-big','Escudo del club'):'')+
+    '<h1>🔒 Acceso del personal</h1><p class="muted">Esta parte de la botiga es de <b>uso exclusivo del equipo técnico y del personal del club</b> (ventas, pedidos, entradas de material). Si eres una familia o un nadador/a, vuelve a la botiga.</p>'+
+    '<label class="f">Tu nombre<input id="lNom" autocomplete="username" autocapitalize="words" placeholder="Ej.: Jaime" value="'+esc(store('bt_nom')||'')+'"></label>'+
+    '<button class="btn sun" id="lSeg">Continuar ›</button>'+
+    '<a class="btn line" href="./" style="text-decoration:none">← Volver a la botiga</a>'+
+    '<p class="small muted" style="text-align:center">¿No tienes PIN? Pídelo a la junta.</p>';
+  var inp=$('#lNom'), seg=function(){ var n=inp.value.trim(); if(n.length<2){ toast('Escribe tu nombre',true); inp.focus(); return; } pinPad(n); };
+  $('#lSeg').onclick=seg; inp.onkeydown=function(e){ if(e.key==='Enter') seg(); };
+  if(!inp.value) setTimeout(function(){ try{ inp.focus(); }catch(e){} },100);
 };
 
 function pinPad(nombre){
@@ -508,7 +511,7 @@ function pinPad(nombre){
   }
   function tryLogin(){
     var a={nombre:nombre,pin:pin};
-    run(api('api_login',a)).then(function(r){ setSession(a,r); store('cnn_auth',a); go('home',null,true); })
+    run(api('api_login',a)).then(function(r){ a.nombre=r.nombre; if(r.personal&&S.init) S.init.personal=r.personal; store('bt_nom',nombre); setSession(a,r); store('cnn_auth',a); go('home',null,true); })
       .catch(function(){ pin=''; draw(); });
   }
   draw();
@@ -1334,19 +1337,19 @@ function start(){
   var a0=store('cnn_auth'), s0=store('bt_ses'), i0=store('bt_init');
   if(!DEMO&&a0&&a0.nombre&&s0&&s0.nombre===a0.nombre&&i0){
     S.init=i0; if(i0.logo) $('#logoSlot').innerHTML=img(i0.logo,'logo','Escudo del club');
-    var r0=s0.r; S.auth=a0; S.nombre=r0.nombre; S.compras=r0.compras; S.material=!!r0.material; S.cat=r0.catalogo||[]; S.pend=r0.pendientes||[]; S.ncom=r0.comandes||0; S.ofertes=r0.ofertes||[]; S.dip=r0.diposit||0; S.stack=[];
+    var r0=s0.r; if(r0.personal) S.init.personal=r0.personal; S.auth=a0; S.nombre=r0.nombre; S.compras=r0.compras; S.material=!!r0.material; S.cat=r0.catalogo||[]; S.pend=r0.pendientes||[]; S.ncom=r0.comandes||0; S.ofertes=r0.ofertes||[]; S.dip=r0.diposit||0; S.stack=[];
     go('home',null,true);
     api('api_inicio').then(function(init){ S.init=init; store('bt_init',init); }).catch(function(){});
-    api('api_login',a0).then(function(r){ var cur=S.current&&S.current.name; S.compras=r.compras; S.material=!!r.material; S.cat=r.catalogo||[]; S.pend=r.pendientes||[]; S.ncom=r.comandes||0; S.ofertes=r.ofertes||[]; S.dip=r.diposit||0;
+    api('api_login',a0).then(function(r){ var cur=S.current&&S.current.name; if(r.personal&&S.init) S.init.personal=r.personal; S.compras=r.compras; S.material=!!r.material; S.cat=r.catalogo||[]; S.pend=r.pendientes||[]; S.ncom=r.comandes||0; S.ofertes=r.ofertes||[]; S.dip=r.diposit||0;
       store('bt_ses',{nombre:a0.nombre,r:r,t:Date.now()}); if(cur==='home'&&!overlay.innerHTML) go('home',null,true); })
-      .catch(function(e){ if(/PIN|Identif/.test(e.message||'')){ forget('cnn_auth'); forget('bt_ses'); go('login',null,true); } });
+      .catch(function(e){ if(/PIN|Identif|incorrect/.test(e.message||'')){ forget('cnn_auth'); forget('bt_ses'); go('login',null,true); } });
     return;
   }
   run(api('api_inicio')).then(function(init){ if(!DEMO) store('bt_init',init);
     S.init=init; var a=store('cnn_auth');
     if(init.logo) $('#logoSlot').innerHTML=img(init.logo,'logo','Escudo del club');
-    if(a&&a.nombre&&init.personal.indexOf(a.nombre)>=0){
-      api('api_login',a).then(function(r){ setSession(a,r); go('home',null,true); }).catch(function(){ forget('cnn_auth'); go('login',null,true); });
+    if(a&&a.nombre&&a.pin){
+      api('api_login',a).then(function(r){ if(r.personal) S.init.personal=r.personal; setSession(a,r); go('home',null,true); }).catch(function(){ forget('cnn_auth'); go('login',null,true); });
     } else go('login',null,true);
   }).catch(function(){ view.innerHTML='<div class="empty">No se ha podido conectar. Revisa la conexión y vuelve a abrir el enlace.</div>'; });
 }
