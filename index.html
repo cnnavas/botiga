@@ -176,7 +176,10 @@ h2{font-size:22px;font-weight:700}
 .zoomhint{font-size:12px;color:var(--muted);margin-top:-8px}
 .card{position:relative}
 .favc{position:absolute;top:8px;left:8px;font-size:20px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
-.favb{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px;font:600 15px var(--body)}
+.galw{position:relative}
+.titr{display:flex;align-items:flex-start;gap:8px}.titr h2{flex:1;min-width:0}
+.rodo{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font:800 19px/1 var(--display);display:grid;place-items:center;cursor:pointer;color:var(--ink,#111);box-shadow:var(--shadow)}
+.rodo.cor{font-size:20px}.rodo.cor.on{position:absolute;top:10px;left:10px;z-index:2;width:44px;height:44px;border:0;background:rgba(255,255,255,.92)}
 .nfotos{position:absolute;top:8px;right:8px;background:rgba(20,22,20,.72);color:#fff;font:600 12px var(--body);border-radius:999px;padding:3px 8px}
 .lb{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;touch-action:pan-y}
 .lb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;font:600 15px var(--body);
@@ -600,11 +603,11 @@ function fitxa(ref){
   if(i.tallas.length===1) sel=i.tallas[0].sku;
   if(S.cat.aparador){                                                    // «Pròximament»: només fotos i informació
     openSheet(function(sh){
-      sh.innerHTML='<div class="grab"></div><div class="gallery">'+i.fotos.map(function(f){ return img(f,'',i.nombre); }).join('')+'</div>'+
+      sh.innerHTML='<div class="grab"></div><div class="galw"><div class="gallery">'+i.fotos.map(function(f){ return img(f,'',i.nombre); }).join('')+'</div>'+(i.fotos.length?botoCor(i,'on'):'')+'</div>'+
         '<div class="zoomhint">Toca la foto per veure-la sencera'+(i.fotos.length>1?' · llisca per veure les '+i.fotos.length:'')+'</div><div class="zoomhint" style="font-style:italic;opacity:.8">ℹ️ Imatge orientativa: el producte final pot variar d\'aspecte i color.</div>'+botoVista(i)+
-        '<div><div class="small muted">'+esc([i.marca,i.color].filter(Boolean).join(' · '))+'</div><h2>'+esc(i.nombre)+'</h2>'+(i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'</div>'+
+        '<div><div class="small muted">'+esc([i.marca,i.color].filter(Boolean).join(' · '))+'</div><div class="titr"><h2>'+esc(i.nombre)+'</h2>'+(i.fotos.length?'':botoCor(i,''))+'<button class="rodo" data-preg aria-label="Tens algun dubte? Pregunta-ho al club">?</button></div>'+(i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'</div>'+
         (i.tallas.length?'<div><div class="small" style="font-weight:600;margin-bottom:6px">Talles</div><div class="small muted">'+esc(i.tallas.map(function(x){ return x.t; }).join(' · '))+'</div></div>':'')+
-        '<button class="btn" disabled>🔜 Pròximament</button><div class="small muted" style="text-align:center">La botiga encara no està oberta. Aviat podràs fer la comanda des d\'aquí.</div>'+extresFitxa(i);
+        '<button class="btn" disabled>🔜 Pròximament</button><div class="small muted" style="text-align:center">La botiga encara no està oberta. Aviat podràs fer la comanda des d\'aquí.</div>';
       lligaExtres(sh,i);
       sh.querySelectorAll('.gallery img').forEach(function(im,k){ im.onclick=function(){ lightbox(i.fotos,k); }; }); var bv=sh.querySelector('[data-vista]'); if(bv) bv.onclick=function(){ obreVista(i,false); }; FITXA=i; if(HORIT&&HORIT.matches&&i.vista&&!VW&&VW_NO!==i.ref) obreVista(i,true);
     });
@@ -613,9 +616,9 @@ function fitxa(ref){
   openSheet(function draw(sh){
     var t=sel?i.tallas.filter(function(x){ return x.sku===sel; })[0]:null;
     var esg=t&&t.e==='esgotat';
-    sh.innerHTML='<div class="grab"></div><div class="gallery">'+i.fotos.map(function(f){ return img(f,'',i.nombre); }).join('')+'</div>'+
+    sh.innerHTML='<div class="grab"></div><div class="galw"><div class="gallery">'+i.fotos.map(function(f){ return img(f,'',i.nombre); }).join('')+'</div>'+(i.fotos.length?botoCor(i,'on'):'')+'</div>'+
       (i.fotos.length?'<div class="zoomhint">Toca la foto per veure-la sencera'+(i.fotos.length>1?' · llisca per veure les '+i.fotos.length:'')+'</div><div class="zoomhint" style="font-style:italic;opacity:.8">ℹ️ Imatge orientativa: el producte final pot variar d\'aspecte i color.</div>':'')+botoVista(i)+
-      '<div><div class="small muted">'+esc([i.marca,i.color].filter(Boolean).join(' · '))+'</div><h2>'+esc(i.nombre)+'</h2>'+
+      '<div><div class="small muted">'+esc([i.marca,i.color].filter(Boolean).join(' · '))+'</div><div class="titr"><h2>'+esc(i.nombre)+'</h2>'+(i.fotos.length?'':botoCor(i,''))+'<button class="rodo" data-preg aria-label="Tens algun dubte? Pregunta-ho al club">?</button></div>'+
       (i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'<div style="font:800 28px var(--display);margin-top:8px">'+(preuOferta(i,S.cat.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.cat.ofertes))+'</div>'+
       (S.cat.ofertes||[]).filter(function(o){ return o.tipus==='PACK'&&o.grups.some(function(g){ return g.indexOf(i.ref)>=0; }); }).map(function(o){ return '<div class="lnote" style="margin-top:6px">🏷️ Oferta «'+esc(o.nom)+'»: '+esc(o.grups.map(function(g){ return g.map(nomRef).join(' o '); }).join(' + '))+'</div>'; }).join('')+'</div>'+
       (i.sotaComanda?'<div class="note">Model sota comanda. Alguns models han deixat de fabricar-se i no sempre en podem garantir la disponibilitat.</div>':'')+
@@ -626,7 +629,7 @@ function fitxa(ref){
        '<div class="row"><span style="font-weight:600">Unitats</span><div class="stepper"><button data-q="-1" aria-label="Menys">−</button><output>'+qt+'</output><button data-q="1" aria-label="Més">+</button></div></div>'+
        (t.max<=2?'<div class="small" style="color:var(--warn)">'+esc(t.txt)+'.</div>':'')+
        (i.tallas.length>1?'<label class="check"><input type="checkbox" id="bProva" '+(prova?'checked':'')+'> No estic segur/a de la talla: porteu-me també la de sota i la de sobre per emprovar-me-les</label>':'')+
-       '<button class="btn sun" id="bAdd">Afegir a la cistella · '+eur(preuOferta(i,S.cat.ofertes)*qt)+'</button>')+extresFitxa(i);
+       '<button class="btn sun" id="bAdd">Afegir a la cistella · '+eur(preuOferta(i,S.cat.ofertes)*qt)+'</button>');
     lligaExtres(sh,i);
     sh.querySelectorAll('.gallery img').forEach(function(im,k){ im.onclick=function(){ lightbox(i.fotos,k); }; }); var bv=sh.querySelector('[data-vista]'); if(bv) bv.onclick=function(){ obreVista(i,false); }; FITXA=i; if(HORIT&&HORIT.matches&&i.vista&&!VW&&VW_NO!==i.ref) obreVista(i,true);
     sh.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ sel=b.dataset.s; qt=1; draw(sh); }; });
@@ -732,11 +735,9 @@ function consulta(i,t){
 /* ------------------------------------------------ v3 · ❤️ preferits i 💬 preguntes per WhatsApp */
 var TIPO_CA={Pantalones:'Pantalons',Camisetas:'Samarretes',Sudaderas:'Dessuadores',Chaquetas:'Jaquetes',Bañadores:'Banyadors',Slips:'Slips','Bóxers':'Bòxers',Gorros:'Casquets',Gorras:'Gorres',Toallas:'Tovalloles',Mochilas:'Motxilles',Chanclas:'Xancles',
   Gafas:'Ulleres',Palas:'Pales',Aletas:'Aletes','Pull-buoy':'Pull-buoy',Tablas:'Taules',Snorkel:'Tub frontal (snorkel)','Paracaídas':'Paracaigudes',Suplementos:'Suplements',Otros:'Altres'};
-function extresFitxa(i){ var f=esFav(i.ref);
-  return '<div class="row" style="gap:8px;flex-wrap:nowrap"><button class="favb" data-fav aria-pressed="'+f+'">'+(f?'❤️ Als teus preferits':'🤍 Guardar als preferits')+'</button>'+
-    '<button class="favb" data-preg>💬 Tens algun dubte?</button></div>'; }
+function botoCor(i,cls){ var f=esFav(i.ref); return '<button class="rodo cor '+cls+'" data-fav aria-pressed="'+f+'" aria-label="'+(f?'Treure dels preferits':'Guardar als preferits')+'">'+(f?'❤️':'🤍')+'</button>'; }
 function lligaExtres(sh,i){
-  var bf=sh.querySelector('[data-fav]'); if(bf) bf.onclick=function(){ var on=canviaFav(i.ref); bf.setAttribute('aria-pressed',on); bf.textContent=on?'❤️ Als teus preferits':'🤍 Guardar als preferits'; grid(); };
+  var bf=sh.querySelector('[data-fav]'); if(bf) bf.onclick=function(e){ e.stopPropagation(); var on=canviaFav(i.ref); bf.setAttribute('aria-pressed',on); bf.textContent=on?'❤️':'🤍'; bf.setAttribute('aria-label',on?'Treure dels preferits':'Guardar als preferits'); grid(); };
   var bp=sh.querySelector('[data-preg]'); if(bp) bp.onclick=function(){ pregunta(i); };
 }
 function pregunta(i){
@@ -784,16 +785,13 @@ function obreMenu(){
     op('tot','','🛍️ Tot',its.length)+(favs().length?op('fav','1','❤️ Els meus preferits',compta(function(i){ return esFav(i.ref); })):'')+
     '<h3>Per a</h3>'+op('pera','Noi','👦 Noi',compta(function(i){ return i.pera==='Noi'||i.pera==='Unisex'; }))+op('pera','Noia','👧 Noia',compta(function(i){ return i.pera==='Noia'||i.pera==='Unisex'; }))+
       (hiHaInf?op('pera','Infantil','🧒 Infantil',compta(function(i){ return i.pera==='Infantil'; })):'')+
-    '<h3>Productes</h3>'+cats.map(function(c){ var tt=its.filter(function(i){ return i.cat===c&&i.tipo; }).map(function(i){ return i.tipo; }).filter(function(t,k,a){ return a.indexOf(t)===k; });
-      return op('cat',c,esc(c),compta(function(i){ return i.cat===c; }))+(tt.length>1?tt.map(function(t){ return op('tipo',t,'<span style="padding-left:14px">· '+esc(TIPO_CA[t]||t)+'</span>',compta(function(i){ return i.tipo===t; })); }).join(''):''); }).join('')+
+    '<h3>Productes</h3>'+cats.map(function(c){ return op('cat',c,esc(c),compta(function(i){ return i.cat===c; })); }).join('')+
     (hiHaAnt?'<h3>Temporada</h3>'+op('temp','_act','✨ Aquesta temporada',compta(esAct))+op('temp','_ant','🗂️ Temporades anteriors',compta(function(i){ return !esAct(i); })):'')+
-    '<h3>Dubtes</h3><button class="op" data-preg><span>💬 Fer una pregunta al club</span><small>WhatsApp</small></button>'+
     '<div style="margin-top:auto;padding-top:16px"><a href="personal.html" class="small muted" style="text-decoration:none">🔒 Accés del personal del club</a></div></div>';
   document.body.appendChild(d);
   function tanca(){ d.remove(); }
   d.addEventListener('click',function(e){ if(e.target===d) tanca(); });
   d.querySelector('[data-x]').onclick=tanca;
-  d.querySelector('[data-preg]').onclick=function(){ tanca(); pregunta(null); };
   d.querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){ var a=b.dataset.a, v=b.dataset.v;
     if(a==='tot'){ S.pera=''; S.temp=''; S.tipo=''; S.fav=false; S.filtre='Tot'; S.ofRefs=null; }
     else if(a==='fav') S.fav=!S.fav;
