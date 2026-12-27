@@ -33,7 +33,7 @@
    Temps màxim d'espera i un segon intent a les lectures. */
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbyXM0PimjC_2Q0-9F2q8nWqGbUX50CTjyWgh-L0e1fQdSpQoEOdZaSZmo73_VHBZ28k/exec";
-  var LECT = { pub_cataleg:1, pub_proposta:1, pub_codi:1, api_foto:1, api_inicio:1, api_login:1, api_catalogo:1, api_pendientes:1, api_mios:1,
+  var LECT = { api_altaInfo:1, pub_cataleg:1, pub_proposta:1, pub_codi:1, api_foto:1, api_inicio:1, api_login:1, api_catalogo:1, api_pendientes:1, api_mios:1,
     api_entregues:1, api_comandes:1, api_avisVenda:1, api_avisComanda:1, api_buscaInscrit:1, api_codi:1, api_registre:1, api_ping:1 };
   function post(cos, seg) {
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, seg * 1000);
@@ -531,6 +531,7 @@ Views.home = function(){
       '<button class="tile" data-g="pend"><span class="ico" aria-hidden="true">⏳</span><div><b>Por cobrar'+(np?'<span class="count">'+np+'</span>':'')+'</b><br><span>'+(np?eur(deuda)+(nprue?' · '+nprue+' en prueba':''):'Todo cobrado')+'</span></div></button>'+
       '<button class="tile" data-g="com"><span class="ico" aria-hidden="true">📦</span><div><b>Pedidos'+(S.ncom?'<span class="count">'+S.ncom+'</span>':'')+'</b><br><span>'+(S.ncom?'Por preparar · lo recoge otro día o lo elige la familia':'Lo recoge otro día o lo elige la familia')+'</span></div></button>'+
       (S.material?'<button class="tile primary" data-g="entrada" style="min-height:96px;background:#DCE8FF;border-color:#8DB8FF"><span class="ico" aria-hidden="true">📦</span><div><b>Entrada de material</b><br><span style="color:#0B1D45">Ha llegado material: código, talla, unidades y lo que ha costado</span></div></button>':'')+
+      (S.material?'<button class="tile" data-g="alta"><span class="ico" aria-hidden="true">➕</span><div><b>Artículo nuevo</b><br><span>Dar de alta un producto con sus tallas y fotos</span></div></button>':'')+
       (S.compras?'<button class="tile" data-g="compra"><span class="ico" aria-hidden="true">🧾</span><div><b>Compra</b><br><span>Gastos del club (comida, desplazamientos…)</span></div></button>':'')+
       (S.material?'<button class="tile" data-g="recompte"><span class="ico" aria-hidden="true">🧮</span><div><b>Recuento</b><br><span>Contar lo que hay y cuadrar el stock</span></div></button>':'')+
       (S.material||S.compras?'<button class="tile" data-g="registre"><span class="ico" aria-hidden="true">📜</span><div><b>Registro</b><br><span>Todos los movimientos de stock</span></div></button>':'')+
@@ -1257,8 +1258,8 @@ Views.entrada=function(arg){
         (it.tallas.length?'<div class="item" style="gap:8px"><b style="font-size:15px">Unidades que han llegado</b>'+it.tallas.map(function(t){
           return '<div class="row" style="flex-wrap:nowrap"><span><b>Talla '+esc(t.t)+'</b> <span class="small muted">· ahora '+t.stock+'</span></span>'+
             '<input data-sq="'+esc(t.sku)+'" inputmode="numeric" pattern="[0-9]*" value="'+esc(f.q[t.sku]||'')+'" placeholder="0" style="width:84px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font:700 18px var(--display)"></div>'; }).join('')+
-          '<div class="small muted">Total: <b id="eN">'+n+'</b> uds.</div></div>'
-        :'<div class="demo">Este artículo no tiene tallas en «Stock por talla». Añade al menos una fila (p. ej. talla «Única»).</div>')+
+          '<div class="small muted">Total: <b id="eN">'+n+'</b> uds.</div><button class="btn xs line" id="eTal">➕ Añadir una talla nueva</button></div>'
+        :'<div class="demo">Este artículo no tiene tallas en «Stock por talla». <button class="btn xs line" id="eTal">➕ Añadir tallas</button></div>')+
         '<label class="f">Coste por unidad (€) <span class="muted small">lo que le ha costado al club cada una</span><input id="eCu" inputmode="decimal" value="'+esc(f.cu)+'" placeholder="Ej.: 4,20"></label>'+
         '<div class="small muted" id="eTot">'+(cu&&n?'Total de la entrada: <b>'+eur(cu*n)+'</b> · queda como precio de compra en el Inventario':'')+'</div>'+
         '<label class="f">Proveedor<input id="eProv" value="'+esc(f.prov)+'" placeholder="Ej.: Vadox"></label>'+
@@ -1269,10 +1270,12 @@ Views.entrada=function(arg){
         '<label class="f">Notas (opcional)<input id="eNot" value="'+esc(f.notas)+'"></label>'+
         '<button class="btn sun" id="eOk" '+(n?'':'disabled')+'>'+(n?'Registrar entrada · '+n+' uds.':'Pon las unidades')+'</button>'
       :'<button class="btn sun" id="ePick">🔎 Buscar el artículo (código o nombre)</button>'+
-        '<div class="small muted">¿Es un producto que todavía no está en el Inventario? De momento añádelo en el documento (fila nueva en Inventario y sus tallas en Stock por talla); pronto se podrá hacer desde aquí.</div>');
+        '<button class="btn line" id="eAlta">➕ Es un producto nuevo: darlo de alta</button>');
     function keep(){ view.querySelectorAll('[data-sq]').forEach(function(x){ var v=x.value.replace(/\D/g,''); if(v) f.q[x.dataset.sq]=v; else delete f.q[x.dataset.sq]; });
       ['eCu:cu','eProv:prov','eCon:con','eNot:notas'].forEach(function(p){ var q=p.split(':'), el=$('#'+q[0]); if(el) f[q[1]]=el.value; }); }
     var pk=$('#ePick'); if(pk) pk.onclick=function(){ triaArticle('¿Qué ha llegado?',function(i){ f.ref=i.ref; f.q={}; draw(); }); };
+    var ea=$('#eAlta'); if(ea) ea.onclick=function(){ go('alta'); };
+    var et=$('#eTal'); if(et) et.onclick=function(){ keep(); afegeixTalles(it,function(){ draw(); }); };
     var ch=$('#eCh'); if(ch) ch.onclick=function(){ keep(); triaArticle('¿Qué ha llegado?',function(i){ f.ref=i.ref; f.q={}; draw(); }); };
     view.querySelectorAll('[data-sq]').forEach(function(x){ x.oninput=function(){ keep(); var n2=0; Object.keys(f.q).forEach(function(k){ n2+=(+f.q[k]||0); }); $('#eN').textContent=n2; var b=$('#eOk'); b.disabled=!n2; b.textContent=n2?'Registrar entrada · '+n2+' uds.':'Pon las unidades';
       var c2=+String(f.cu).replace(',','.')||0; $('#eTot').innerHTML=c2&&n2?'Total de la entrada: <b>'+eur(c2*n2)+'</b> · queda como precio de compra en el Inventario':''; }; });
@@ -1331,6 +1334,83 @@ Views.registre=function(arg){
       :'<div class="empty">Todavía no hay movimientos'+(ref?' de este artículo':'')+'. Se apuntan a partir de ahora.</div>';
   }).catch(function(e){ var el=$('#rgL'); if(el) el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
 };
+/* ---------- v3 · ➕ alta d'articles nous i de talles (només qui gestiona el material) */
+Views.alta=function(){
+  $('#sub').textContent='Artículo nuevo';
+  var I=null, f={nombre:'',cat:'',tipo:'',pera:'Unisex',marca:'',color:'',desc:'',temporada:'',estado:'En stock',pvp:'',cost:'',prov:'',pag:'',tallas:[{t:'',uds:''}],fotos:[],nueva:''};
+  var PRESET={'Ropa (S-XXL)':['S','M','L','XL','XXL'],'Niños (6-14)':['6','8','10','12','14'],'Bañador (32-44)':['32','34','36','38','40','42','44'],'Calzado (35-46)':['35-36','37-38','39-40','41-42','43-44','45-46'],'Talla única':['Única']};
+  view.innerHTML='<h1>➕ Artículo nuevo</h1><div class="empty">Cargando…</div>';
+  api('api_altaInfo',S.auth).then(function(r){ I=r; f.temporada=r.temporada; draw(); }).catch(function(e){ view.innerHTML='<h1>➕ Artículo nuevo</h1><div class="empty">'+esc(e.message)+'</div>'; });
+  function chips(id,list,val){ return '<div class="chips" style="flex-wrap:wrap">'+list.map(function(x){ return '<button class="chip" data-'+id+'="'+esc(x)+'" aria-pressed="'+(x===val)+'">'+esc(x)+'</button>'; }).join('')+'</div>'; }
+  function inp(id,lab,val,ph,mode){ return '<label class="f">'+lab+'<input id="'+id+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'"'+(mode?' inputmode="'+mode+'"':'')+'></label>'; }
+  function keep(){ [['aNom','nombre'],['aMar','marca'],['aCol','color'],['aDes','desc'],['aTem','temporada'],['aPvp','pvp'],['aCos','cost'],['aPro','prov'],['aCat2','nueva']].forEach(function(p){ var el=$('#'+p[0]); if(el) f[p[1]]=el.value; });
+    view.querySelectorAll('[data-tt]').forEach(function(x){ f.tallas[+x.dataset.tt].t=x.value; }); view.querySelectorAll('[data-tu]').forEach(function(x){ f.tallas[+x.dataset.tu].uds=x.value.replace(/\D/g,''); }); }
+  function draw(){
+    var nUds=f.tallas.reduce(function(s,x){ return s+(+x.uds||0); },0), cats=I.cats.concat(f.nueva&&I.cats.indexOf(f.nueva)<0?[]:[]);
+    view.innerHTML='<h1>➕ Artículo nuevo</h1><p class="muted small" style="margin-top:-8px">Se añade al Inventario con el código <b>'+esc(I.ref)+'</b> (o el siguiente libre) y sus tallas a «Stock por talla». Las fórmulas se ponen solas.</p>'+
+      inp('aNom','Nombre del artículo *',f.nombre,'Ej.: Gafas Vadox Racing')+
+      '<div><div class="small" style="font-weight:600;margin-bottom:6px">Categoría *</div>'+chips('ca',I.cats,f.cat)+inp('aCat2','<span class="small muted">…o una nueva</span>',f.nueva,'Ej.: Material de piscina')+'</div>'+
+      '<div><div class="small" style="font-weight:600;margin-bottom:6px">Tipo</div>'+chips('ti',I.tipos,f.tipo)+'</div>'+
+      '<div><div class="small" style="font-weight:600;margin-bottom:6px">Para</div>'+chips('pe',I.pera,f.pera)+'</div>'+
+      inp('aMar','Marca',f.marca,'Ej.: Vadox')+(I.marcas.length?'<div class="chips" style="flex-wrap:wrap;margin-top:-6px">'+I.marcas.slice(0,8).map(function(m){ return '<button class="chip" data-ma="'+esc(m)+'">'+esc(m)+'</button>'; }).join('')+'</div>':'')+
+      inp('aCol','Color',f.color,'Ej.: azul y negro')+
+      '<label class="f">Descripción <span class="muted small">(la ven las familias)</span><textarea id="aDes" rows="2" placeholder="Ej.: gafas de competición con 4 puentes nasales">'+esc(f.desc)+'</textarea></label>'+
+      inp('aTem','Temporada <span class="muted small">(vacía = temporadas anteriores)</span>',f.temporada,'26/27')+
+      '<div><div class="small" style="font-weight:600;margin-bottom:6px">Estado</div>'+chips('es',I.estados,f.estado)+'</div>'+
+      '<div class="row" style="flex-wrap:nowrap;gap:10px">'+inp('aPvp','PVP (€) *',f.pvp,'Ej.: 12','decimal')+inp('aCos','Coste unidad (€)',f.cost,'Ej.: 6,50','decimal')+'</div>'+
+      '<div class="item" style="gap:8px"><b style="font-size:15px">Tallas y unidades que ya tienes</b>'+
+        '<div class="chips" style="flex-wrap:wrap">'+Object.keys(PRESET).map(function(k){ return '<button class="chip" data-pr="'+esc(k)+'">'+esc(k)+'</button>'; }).join('')+'</div>'+
+        f.tallas.map(function(x,k){ return '<div class="row" style="flex-wrap:nowrap;gap:8px"><input data-tt="'+k+'" value="'+esc(x.t)+'" placeholder="Talla" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font:600 16px var(--body,inherit)">'+
+          '<input data-tu="'+k+'" inputmode="numeric" pattern="[0-9]*" value="'+esc(x.uds)+'" placeholder="0 uds." style="width:72px;flex:none;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;font:700 16px var(--display)">'+
+          '<button class="btn xs line" data-tx="'+k+'" aria-label="Quitar talla" style="flex:none;width:auto">✕</button></div>'; }).join('')+
+        '<button class="btn xs line" id="aMas">➕ Otra talla</button><div class="small muted">Sin tallas → «Única». Las unidades quedan como una entrada de material (con el coste).</div></div>'+
+      (nUds?inp('aPro','Proveedor',f.prov,'Ej.: Vadox')+'<div><div class="small" style="font-weight:600;margin-bottom:6px">Pagado con <span class="muted">(si ya está pagado)</span></div>'+chips('pg',I.pagadoCon||[],f.pag)+'</div>':'')+
+      '<label class="f">Fotos <span class="muted small">(hasta 4 · la primera es la principal)</span><input id="aFot" type="file" accept="image/*" multiple></label>'+
+      (f.fotos.length?'<div class="row" style="justify-content:flex-start;gap:6px">'+f.fotos.map(function(x,k){ return '<span style="position:relative"><img src="'+x.prev+'" alt="Foto '+(k+1)+'" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><button data-fx="'+k+'" aria-label="Quitar foto" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:24px;height:24px;background:#111;color:#fff">✕</button></span>'; }).join('')+'</div>':'')+
+      '<button class="btn sun" id="aOk">Dar de alta'+(nUds?' · '+nUds+' uds.':'')+'</button>';
+    function tria(attr,camp){ view.querySelectorAll('[data-'+attr+']').forEach(function(b){ b.onclick=function(){ keep(); var v=b.getAttribute('data-'+attr); f[camp]=f[camp]===v&&camp!=='pera'&&camp!=='estado'?'':v; if(camp==='cat') f.nueva=''; draw(); }; }); }
+    tria('ca','cat'); tria('ti','tipo'); tria('pe','pera'); tria('es','estado'); tria('pg','pag');
+    view.querySelectorAll('[data-ma]').forEach(function(b){ b.onclick=function(){ keep(); f.marca=b.dataset.ma; draw(); }; });
+    view.querySelectorAll('[data-pr]').forEach(function(b){ b.onclick=function(){ keep(); var ja=f.tallas.filter(function(x){ return x.t.trim(); }); f.tallas=ja.concat(PRESET[b.dataset.pr].filter(function(t){ return !ja.some(function(x){ return x.t.trim().toUpperCase()===t.toUpperCase(); }); }).map(function(t){ return {t:t,uds:''}; })); draw(); }; });
+    view.querySelectorAll('[data-tx]').forEach(function(b){ b.onclick=function(){ keep(); f.tallas.splice(+b.dataset.tx,1); if(!f.tallas.length) f.tallas=[{t:'',uds:''}]; draw(); }; });
+    view.querySelectorAll('[data-tu]').forEach(function(x){ x.onchange=function(){ keep(); draw(); }; });
+    view.querySelectorAll('[data-fx]').forEach(function(b){ b.onclick=function(){ keep(); f.fotos.splice(+b.dataset.fx,1); draw(); }; });
+    $('#aMas').onclick=function(){ keep(); f.tallas.push({t:'',uds:''}); draw(); };
+    $('#aFot').onchange=function(e){ keep(); var fs=[].slice.call(e.target.files||[]).slice(0,4-f.fotos.length), n=fs.length; if(!n) return;
+      fs.forEach(function(file){ shrink(file,function(d){ f.fotos.push({prev:d,b64:d.split(',')[1]}); if(--n===0) draw(); }); }); };
+    $('#aOk').onclick=function(){ keep();
+      var cat=(f.nueva||'').trim()||f.cat;
+      if(f.nombre.trim().length<3){ toast('Escribe el nombre',true); return; } if(!cat){ toast('Elige la categoría',true); return; }
+      if((f.estado==='En stock'||f.estado==='Pedido')&&!(+String(f.pvp).replace(',','.')>0)){ toast('Pon el PVP',true); return; }
+      var d={nombre:f.nombre,cat:cat,tipo:f.tipo,pera:f.pera,marca:f.marca,color:f.color,desc:f.desc,temporada:f.temporada,estado:f.estado,pvp:f.pvp,cost:f.cost,proveedor:f.prov,pagadoCon:f.pag,
+        tallas:f.tallas.filter(function(x){ return x.t.trim(); }).map(function(x){ return {t:x.t.trim(),uds:+x.uds||0}; }),fotos:f.fotos.map(function(x){ return {b64:x.b64}; })};
+      run(api('api_alta',S.auth,d)).then(function(r){ S.cat=r.catalogo; store('bt_ses',null);
+        openSheet('<div class="grab"></div><h2>✓ '+esc(r.ref)+' dado de alta</h2><p class="muted" style="margin:0">'+esc(d.nombre)+(r.uds?' · '+r.uds+' uds. en stock':'')+'</p>'+
+          (d.fotos.length?'':'<p class="small muted" style="margin:0">Sin foto: puedes subirla a la carpeta de fotos de Drive como <b>'+esc(r.ref)+'_1.jpg</b>.</p>')+
+          '<div class="row"><button class="btn line sm" data-x="otro">Otro artículo</button><button class="btn sm" data-x="home">Hecho</button></div>',
+          function(sh){ sh.querySelector('[data-x=otro]').onclick=function(){ closeSheet(); go('alta',null,true); }; sh.querySelector('[data-x=home]').onclick=function(){ closeSheet(); S.stack=[]; go('home',null,true); }; });
+      });
+    };
+  }
+};
+function afegeixTalles(it,fet){
+  var ls=[{t:'',uds:''}], cost='';
+  openSheet('<div class="grab"></div><h2>➕ Tallas nuevas · '+esc(it.ref)+'</h2><div id="atL"></div>',function(sh){
+    function keep(){ sh.querySelectorAll('[data-tt]').forEach(function(x){ ls[+x.dataset.tt].t=x.value; }); sh.querySelectorAll('[data-tu]').forEach(function(x){ ls[+x.dataset.tu].uds=x.value.replace(/\D/g,''); }); var c=sh.querySelector('#atC'); if(c) cost=c.value; }
+    function draw(){ var n=ls.reduce(function(s,x){ return s+(+x.uds||0); },0);
+      sh.querySelector('#atL').innerHTML='<p class="small muted" style="margin:0">Ya tiene: '+esc(it.tallas.map(function(t){ return t.t; }).join(' · ')||'ninguna')+'</p>'+ls.map(function(x,k){ return '<div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:8px"><input data-tt="'+k+'" value="'+esc(x.t)+'" placeholder="Talla" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px">'+
+        '<input data-tu="'+k+'" inputmode="numeric" value="'+esc(x.uds)+'" placeholder="0 uds." style="width:84px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px"></div>'; }).join('')+
+        '<button class="btn xs line" id="atM" style="margin-top:8px">➕ Otra</button>'+(n?'<label class="f">Coste unidad (€)<input id="atC" inputmode="decimal" value="'+esc(cost)+'"></label>':'')+
+        '<button class="btn sun" id="atOk" style="margin-top:10px">Añadir tallas</button>';
+      sh.querySelector('#atM').onclick=function(){ keep(); ls.push({t:'',uds:''}); draw(); };
+      sh.querySelectorAll('[data-tu]').forEach(function(x){ x.onchange=function(){ keep(); draw(); }; });
+      sh.querySelector('#atOk').onclick=function(){ keep(); var v=ls.filter(function(x){ return x.t.trim(); }).map(function(x){ return {t:x.t.trim(),uds:+x.uds||0}; });
+        if(!v.length){ toast('Escribe una talla',true); return; }
+        run(api('api_afegeixTalles',S.auth,it.ref,v,cost,{})).then(function(r){ S.cat=r.catalogo; store('bt_ses',null); closeSheet(); toast('✓ '+r.n+(r.n===1?' talla añadida':' tallas añadidas')+(r.uds?' · '+r.uds+' uds.':'')); if(fet) fet(); }); };
+    }
+    draw();
+  });
+}
 /* ---------------------------------------------------------------- arranque */
 function start(){
   // v2: amb la sessió guardada al mòbil, l'inici surt al moment i les dades es posen al dia en segon pla

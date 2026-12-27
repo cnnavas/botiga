@@ -175,6 +175,8 @@ h2{font-size:22px;font-weight:700}
 .gallery img{cursor:zoom-in}
 .zoomhint{font-size:12px;color:var(--muted);margin-top:-8px}
 .card{position:relative}
+.favc{position:absolute;top:8px;left:8px;font-size:20px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.favb{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px;font:600 15px var(--body)}
 .nfotos{position:absolute;top:8px;right:8px;background:rgba(20,22,20,.72);color:#fff;font:600 12px var(--body);border-radius:999px;padding:3px 8px}
 .lb{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;touch-action:pan-y}
 .lb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;font:600 15px var(--body);
@@ -442,7 +444,11 @@ function enOferta(item, ofertes) {
 }
 // ===== FI MOTOR =====
 
-var S = { prova:'', cat:null, cart:[], filtre:'Tot', q:'', codi:null, ofRefs:null, ofNom:'', pera:'', temp:'' };
+var S = { prova:'', cat:null, cart:[], filtre:'Tot', q:'', codi:null, ofRefs:null, ofNom:'', pera:'', temp:'', tipo:'', fav:false };
+// v3 · ❤️ preferits (es guarden només en aquest mòbil)
+function favs(){ return store('bt_fav')||[]; }
+function esFav(r){ return favs().indexOf(r)>=0; }
+function canviaFav(r){ var f=favs(), k=f.indexOf(r); if(k>=0) f.splice(k,1); else f.push(r); store('bt_fav',f); toast(k>=0?'Tret dels preferits':'❤️ Afegit als preferits'); return k<0; }
 var $ = function(s,el){ return (el||document).querySelector(s); };
 var view=$('#view'), overlay=$('#overlay'), cartbar=$('#cartbar');
 function eur(n){ return (Math.round((+n||0)*100)/100).toLocaleString('ca-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; }
@@ -567,9 +573,9 @@ function mostraCataleg(){
     '<div class="search"><input id="q" type="search" placeholder="Cerca un article" value="'+esc(S.q)+'" autocomplete="off"></div>'+
     (S.ofRefs?'<div class="filtre-of"><span>🏷️ '+esc(S.ofNom)+'</span><button id="ofX">✕ Veure-ho tot</button></div>':'')+
     '<div class="chips" role="group" aria-label="Categories"'+(S.cat.proposta?' hidden':'')+'>'+cats.map(function(c){ return '<button class="chip" aria-pressed="'+(c===S.filtre)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
-    (S.pera||S.temp?'<div class="filtres">'+(S.pera?'<button data-fx="pera">'+esc(PERA_TXT[S.pera]||S.pera)+' ✕</button>':'')+(S.temp?'<button data-fx="temp">'+esc(S.temp==='_act'?'Aquesta temporada':S.temp==='_ant'?'Temporades anteriors':S.temp)+' ✕</button>':'')+'</div>':'')+
+    (S.pera||S.temp||S.tipo||S.fav?'<div class="filtres">'+(S.fav?'<button data-fx="fav">❤️ Preferits ✕</button>':'')+(S.tipo?'<button data-fx="tipo">'+esc(TIPO_CA[S.tipo]||S.tipo)+' ✕</button>':'')+(S.pera?'<button data-fx="pera">'+esc(PERA_TXT[S.pera]||S.pera)+' ✕</button>':'')+(S.temp?'<button data-fx="temp">'+esc(S.temp==='_act'?'Aquesta temporada':S.temp==='_ant'?'Temporades anteriors':S.temp)+' ✕</button>':'')+'</div>':'')+
     '<div class="grid" id="grid"></div>';
-  view.querySelectorAll('[data-fx]').forEach(function(b){ b.onclick=function(){ S[b.dataset.fx]=''; mostraCataleg(); }; });
+  view.querySelectorAll('[data-fx]').forEach(function(b){ b.onclick=function(){ S[b.dataset.fx]=b.dataset.fx==='fav'?false:''; mostraCataleg(); }; });
   $('#q').oninput=function(e){ S.q=e.target.value; grid(); };
   view.querySelectorAll('[data-of]').forEach(function(b){ b.onclick=function(){ var o=S.cat.ofertes[+b.dataset.of]; S.ofRefs=refsOferta(o); S.ofNom=o.nom; S.filtre='Tot'; mostraCataleg(); }; });
   var ox=$('#ofX'); if(ox) ox.onclick=function(){ S.ofRefs=null; mostraCataleg(); };
@@ -578,10 +584,10 @@ function mostraCataleg(){
 }
 function grid(){
   var q=S.q.trim().toLowerCase(), g=$('#grid');
-  var its=S.cat.items.filter(function(i){ return (!S.ofRefs||S.ofRefs.indexOf(i.ref)>=0)&&(S.filtre==='Tot'||i.cat===S.filtre)&&passaMenu(i)&&(!q||(i.nombre+' '+i.marca+' '+i.color).toLowerCase().indexOf(q)>=0); });
-  if(!its.length){ g.innerHTML='<div class="empty" style="grid-column:1/-1">'+(S.cat.items.length?'No hi ha cap article amb aquest filtre.':'Encara no hi ha articles a la botiga.')+'</div>'; return; }
+  var fv=S.fav?favs():null, its=S.cat.items.filter(function(i){ return (!fv||fv.indexOf(i.ref)>=0)&&(!S.ofRefs||S.ofRefs.indexOf(i.ref)>=0)&&(S.filtre==='Tot'||i.cat===S.filtre)&&passaMenu(i)&&(!q||(i.nombre+' '+i.marca+' '+i.color).toLowerCase().indexOf(q)>=0); });
+  if(!its.length){ g.innerHTML='<div class="empty" style="grid-column:1/-1">'+(S.fav?'Encara no tens cap preferit. Obre un article i toca 🤍 per guardar-lo aquí.':S.cat.items.length?'No hi ha cap article amb aquest filtre.':'Encara no hi ha articles a la botiga.')+'</div>'; return; }
   g.innerHTML=its.map(function(i){
-    return '<button class="card'+(i.e==='esgotat'?' off':'')+'" data-r="'+esc(i.ref)+'">'+img(i.fotos[0],'ph',i.nombre)+(i.fotos.length>1?'<span class="nfotos">📷 '+i.fotos.length+'</span>':'')+
+    return '<button class="card'+(i.e==='esgotat'?' off':'')+'" data-r="'+esc(i.ref)+'">'+img(i.fotos[0],'ph',i.nombre)+(esFav(i.ref)?'<span class="favc" aria-label="Preferit">❤️</span>':'')+(i.fotos.length>1?'<span class="nfotos">📷 '+i.fotos.length+'</span>':'')+
       (enOferta(i,S.cat.ofertes)?'<span class="ofbadge">Oferta</span>':'')+
       '<div class="bd"><div class="nm">'+esc(i.nombre)+'</div>'+(S.cat.aparador?'':'<div class="pr">'+(preuOferta(i,S.cat.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.cat.ofertes))+'</div>')+
       '<div><span class="badge '+i.e+'">'+esc(i.txt)+'</span></div></div></button>';
@@ -598,7 +604,8 @@ function fitxa(ref){
         '<div class="zoomhint">Toca la foto per veure-la sencera'+(i.fotos.length>1?' · llisca per veure les '+i.fotos.length:'')+'</div><div class="zoomhint" style="font-style:italic;opacity:.8">ℹ️ Imatge orientativa: el producte final pot variar d\'aspecte i color.</div>'+botoVista(i)+
         '<div><div class="small muted">'+esc([i.marca,i.color].filter(Boolean).join(' · '))+'</div><h2>'+esc(i.nombre)+'</h2>'+(i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'</div>'+
         (i.tallas.length?'<div><div class="small" style="font-weight:600;margin-bottom:6px">Talles</div><div class="small muted">'+esc(i.tallas.map(function(x){ return x.t; }).join(' · '))+'</div></div>':'')+
-        '<button class="btn" disabled>🔜 Pròximament</button><div class="small muted" style="text-align:center">La botiga encara no està oberta. Aviat podràs fer la comanda des d\'aquí.</div>';
+        '<button class="btn" disabled>🔜 Pròximament</button><div class="small muted" style="text-align:center">La botiga encara no està oberta. Aviat podràs fer la comanda des d\'aquí.</div>'+extresFitxa(i);
+      lligaExtres(sh,i);
       sh.querySelectorAll('.gallery img').forEach(function(im,k){ im.onclick=function(){ lightbox(i.fotos,k); }; }); var bv=sh.querySelector('[data-vista]'); if(bv) bv.onclick=function(){ obreVista(i,false); }; FITXA=i; if(HORIT&&HORIT.matches&&i.vista&&!VW&&VW_NO!==i.ref) obreVista(i,true);
     });
     return;
@@ -619,7 +626,8 @@ function fitxa(ref){
        '<div class="row"><span style="font-weight:600">Unitats</span><div class="stepper"><button data-q="-1" aria-label="Menys">−</button><output>'+qt+'</output><button data-q="1" aria-label="Més">+</button></div></div>'+
        (t.max<=2?'<div class="small" style="color:var(--warn)">'+esc(t.txt)+'.</div>':'')+
        (i.tallas.length>1?'<label class="check"><input type="checkbox" id="bProva" '+(prova?'checked':'')+'> No estic segur/a de la talla: porteu-me també la de sota i la de sobre per emprovar-me-les</label>':'')+
-       '<button class="btn sun" id="bAdd">Afegir a la cistella · '+eur(preuOferta(i,S.cat.ofertes)*qt)+'</button>');
+       '<button class="btn sun" id="bAdd">Afegir a la cistella · '+eur(preuOferta(i,S.cat.ofertes)*qt)+'</button>')+extresFitxa(i);
+    lligaExtres(sh,i);
     sh.querySelectorAll('.gallery img').forEach(function(im,k){ im.onclick=function(){ lightbox(i.fotos,k); }; }); var bv=sh.querySelector('[data-vista]'); if(bv) bv.onclick=function(){ obreVista(i,false); }; FITXA=i; if(HORIT&&HORIT.matches&&i.vista&&!VW&&VW_NO!==i.ref) obreVista(i,true);
     sh.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ sel=b.dataset.s; qt=1; draw(sh); }; });
     sh.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ var p=$('#bProva',sh); if(p) prova=p.checked; qt=Math.max(1,Math.min(t.max,qt+(+b.dataset.q))); if(qt===t.max&&+b.dataset.q>0) toast('Màxim '+t.max+' unitats d\'aquesta talla'); draw(sh); }; });
@@ -721,6 +729,37 @@ function consulta(i,t){
   });
 }
 
+/* ------------------------------------------------ v3 · ❤️ preferits i 💬 preguntes per WhatsApp */
+var TIPO_CA={Pantalones:'Pantalons',Camisetas:'Samarretes',Sudaderas:'Dessuadores',Chaquetas:'Jaquetes',Bañadores:'Banyadors',Slips:'Slips','Bóxers':'Bòxers',Gorros:'Casquets',Gorras:'Gorres',Toallas:'Tovalloles',Mochilas:'Motxilles',Chanclas:'Xancles',
+  Gafas:'Ulleres',Palas:'Pales',Aletas:'Aletes','Pull-buoy':'Pull-buoy',Tablas:'Taules',Snorkel:'Tub frontal (snorkel)','Paracaídas':'Paracaigudes',Suplementos:'Suplements',Otros:'Altres'};
+function extresFitxa(i){ var f=esFav(i.ref);
+  return '<div class="row" style="gap:8px;flex-wrap:nowrap"><button class="favb" data-fav aria-pressed="'+f+'">'+(f?'❤️ Als teus preferits':'🤍 Guardar als preferits')+'</button>'+
+    '<button class="favb" data-preg>💬 Tens algun dubte?</button></div>'; }
+function lligaExtres(sh,i){
+  var bf=sh.querySelector('[data-fav]'); if(bf) bf.onclick=function(){ var on=canviaFav(i.ref); bf.setAttribute('aria-pressed',on); bf.textContent=on?'❤️ Als teus preferits':'🤍 Guardar als preferits'; grid(); };
+  var bp=sh.querySelector('[data-preg]'); if(bp) bp.onclick=function(){ pregunta(i); };
+}
+function pregunta(i){
+  openSheet(function(sh){
+    sh.innerHTML='<div class="grab"></div><h2>💬 Pregunta al club</h2><p class="muted small" style="margin:0">'+(i?'Sobre <b>'+esc(i.nombre)+'</b>. ':'')+'S\'obrirà el WhatsApp del club amb la pregunta escrita: només l\'has d\'enviar. Et respondrà l\'equip tècnic.</p>'+
+      '<label class="f">La teva pregunta<textarea id="pText" rows="3" maxlength="500" placeholder="'+(i?'Ex.: quina talla em recomanes per a 10 anys?':'Ex.: teniu ulleres de natació per a nens?')+'"></textarea></label>'+
+      '<label class="f">El teu nom <span class="muted small">(opcional)</span><input id="pNom" maxlength="60" autocomplete="given-name"></label>'+
+      '<input id="pWeb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">'+
+      '<button class="btn sun" id="pOk">Obrir el WhatsApp</button><div class="small muted" style="text-align:center">No hi posis dades privades (telèfons, DNI, comptes…).</div>';
+    $('#pOk',sh).onclick=function(){
+      var t=$('#pText',sh).value.trim(), n=$('#pNom',sh).value.trim();
+      if(t.length<5){ toast('Escriu la pregunta',true); return; }
+      var wa=(S.cat&&S.cat.wa)||'34722411723';
+      var msg='Hola! '+(n?'Sóc '+n+'. ':'')+'Tinc un dubte sobre la botiga'+(i?' · '+i.nombre+' ('+i.ref+')':'')+':\n'+t;
+      try{ api('pub_pregunta',{text:t,nom:n,ref:i?i.ref:'',web:$('#pWeb',sh).value}).catch(function(){}); }catch(e){}
+      var url='https://wa.me/'+wa+'?text='+encodeURIComponent(msg), w=window.open(url,'_blank');
+      if(!w) setTimeout(function(){ location.href=url; },400);
+      closeSheet();
+    };
+    setTimeout(function(){ try{ $('#pText',sh).focus(); }catch(e){} },60);
+  });
+}
+
 /* ------------------------------------------------ v2 · menú lateral ☰ (noi / noia / infantil · productes · temporada) */
 var PERA_TXT={Noi:'👦 Noi',Noia:'👧 Noia',Infantil:'🧒 Infantil'};
 // temporada actual (de setembre a agost): «26/27», «26-27», «2026/27», «2026-2027»…  · columna Temporada buida = temporades anteriors
@@ -729,6 +768,7 @@ function tempAct(){ var d=new Date(), y=d.getMonth()>=8?d.getFullYear():d.getFul
 function esAct(i){ return tempAct().indexOf(String(i.temporada||'').replace(/\s+/g,'').replace(/^temporada/i,''))>=0; }
 function passaMenu(i){
   if(S.pera&&!(i.pera===S.pera||(i.pera==='Unisex'&&S.pera!=='Infantil'))) return false;
+  if(S.tipo&&i.tipo!==S.tipo) return false;
   if(S.temp){ var act=esAct(i); if(S.temp==='_act'&&!act) return false; if(S.temp==='_ant'&&act) return false; }
   return true;
 }
@@ -741,18 +781,23 @@ function obreMenu(){
     return '<button class="op" data-a="'+attr+'" data-v="'+esc(val)+'" aria-pressed="'+on+'"><span>'+txt+'</span><small>'+n+'</small></button>'; }
   var d=document.createElement('div'); d.className='drawer'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Menú de la botiga');
   d.innerHTML='<div class="pan"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:800 22px var(--display);text-transform:uppercase">Botiga</b><button class="op" data-x style="width:auto;font-size:22px">✕</button></div>'+
-    op('tot','','🛍️ Tot',its.length)+
+    op('tot','','🛍️ Tot',its.length)+(favs().length?op('fav','1','❤️ Els meus preferits',compta(function(i){ return esFav(i.ref); })):'')+
     '<h3>Per a</h3>'+op('pera','Noi','👦 Noi',compta(function(i){ return i.pera==='Noi'||i.pera==='Unisex'; }))+op('pera','Noia','👧 Noia',compta(function(i){ return i.pera==='Noia'||i.pera==='Unisex'; }))+
       (hiHaInf?op('pera','Infantil','🧒 Infantil',compta(function(i){ return i.pera==='Infantil'; })):'')+
-    '<h3>Productes</h3>'+cats.map(function(c){ return op('cat',c,esc(c),compta(function(i){ return i.cat===c; })); }).join('')+
+    '<h3>Productes</h3>'+cats.map(function(c){ var tt=its.filter(function(i){ return i.cat===c&&i.tipo; }).map(function(i){ return i.tipo; }).filter(function(t,k,a){ return a.indexOf(t)===k; });
+      return op('cat',c,esc(c),compta(function(i){ return i.cat===c; }))+(tt.length>1?tt.map(function(t){ return op('tipo',t,'<span style="padding-left:14px">· '+esc(TIPO_CA[t]||t)+'</span>',compta(function(i){ return i.tipo===t; })); }).join(''):''); }).join('')+
     (hiHaAnt?'<h3>Temporada</h3>'+op('temp','_act','✨ Aquesta temporada',compta(esAct))+op('temp','_ant','🗂️ Temporades anteriors',compta(function(i){ return !esAct(i); })):'')+
+    '<h3>Dubtes</h3><button class="op" data-preg><span>💬 Fer una pregunta al club</span><small>WhatsApp</small></button>'+
     '<div style="margin-top:auto;padding-top:16px"><a href="personal.html" class="small muted" style="text-decoration:none">🔒 Accés del personal del club</a></div></div>';
   document.body.appendChild(d);
   function tanca(){ d.remove(); }
   d.addEventListener('click',function(e){ if(e.target===d) tanca(); });
   d.querySelector('[data-x]').onclick=tanca;
+  d.querySelector('[data-preg]').onclick=function(){ tanca(); pregunta(null); };
   d.querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){ var a=b.dataset.a, v=b.dataset.v;
-    if(a==='tot'){ S.pera=''; S.temp=''; S.filtre='Tot'; S.ofRefs=null; }
+    if(a==='tot'){ S.pera=''; S.temp=''; S.tipo=''; S.fav=false; S.filtre='Tot'; S.ofRefs=null; }
+    else if(a==='fav') S.fav=!S.fav;
+    else if(a==='tipo'){ S.tipo=S.tipo===v?'':v; S.filtre='Tot'; }
     else if(a==='cat') S.filtre=S.filtre===v?'Tot':v; else S[a]=S[a]===v?'':v;
     tanca(); mostraCataleg(); window.scrollTo(0,0); }; });
 }
