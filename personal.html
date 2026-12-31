@@ -372,11 +372,12 @@ function calculaOfertes(lines, ofertes, codi, manual) {
   });
   // 3) codi de descompte: sobre les unitats que no són de cap pack
   if (codi) {
-    var elig = L.filter(function (l) { return l.free > 0 && aplica(codi, l); });
-    var base = elig.reduce(function (s, l) { return s + l.u * l.free; }, 0);
-    var dc = codi.pct ? base * codi.pct / 100 : Math.min(codi.eur || 0, base);
+    // bo de braçades: només articles sense rebaixa ni pack, i el % sobre un màxim de compra
+    var elig = L.filter(function (l) { return l.free > 0 && aplica(codi, l) && !(codi.bo && (l.rebaixa || l.free < l.qt)); });
+    var base = elig.reduce(function (s, l) { return s + l.u * l.free; }, 0), baseD = codi.max ? Math.min(base, codi.max) : base;
+    var dc = codi.pct ? baseD * codi.pct / 100 : Math.min(codi.eur || 0, base);
     if (dc > 0.004) {
-      elig.forEach(function (l) { l.d += dc * l.u * l.free / base; l.notes.push('Codi ' + codi.codi); });
+      elig.forEach(function (l) { l.d += dc * l.u * l.free / base; l.notes.push((codi.bo ? 'Bo ' : 'Codi ') + codi.codi); });
       desc.push({ nom: codi.nom + ' (codi ' + codi.codi + ')', tipus: 'CODI', imp: r2(dc) });
     }
   }
@@ -1095,7 +1096,8 @@ Views.com=function(){
       '<div class="small">📞 <a href="tel:'+esc(c.tel)+'">'+esc(c.tel)+'</a> · '+esc(c.mail)+(c.ned?'<br>Nadador/a: '+esc(c.ned):'')+'</div>'+
       '<div class="small">'+c.linies.map(function(l){ return (cons?'Pregunta por: ':l.qt+' × ')+esc(l.art)+' · talla <b>'+esc(l.tfinal||l.talla)+'</b>'+(l.prova?' <span class="pill warn">+ talla menor y mayor para probar</span>':''); }).join('<br>')+'</div>'+
       (c.com?'<div class="small muted">💬 '+esc(c.com)+'</div>':'')+
-      (c.pag&&!cons?'<div class="small">💶 Pagará con: <b>'+esc(PAG_ES[c.pag]||c.pag)+'</b>'+(c.pag==='Transferència'?' · concepto <b>'+esc(c.num)+'</b>':'')+'</div>':'')+
+      (c.pag==='Braçades'&&!cons?'<div class="small" style="background:#FFF4C2;border-radius:8px;padding:6px 8px">💧 <b>Canje por braçades</b>: no se cobra nada. Las braçades ya están descontadas (si se cancela, vuelven solas).</div>':'')+
+      (c.pag&&c.pag!=='Braçades'&&!cons?'<div class="small">💶 Pagará con: <b>'+esc(PAG_ES[c.pag]||c.pag)+'</b>'+(c.pag==='Transferència'?' · concepto <b>'+esc(c.num)+'</b>':'')+'</div>':'')+
       (c.estat==='Preparada'?'<div class="small">🧑‍🏫 <b>'+esc(c.lliu)+'</b> · '+esc(c.drec)+' · '+esc(c.franja)+'</div>':'')+
       (c.estat==='Lliurada'?'<div class="small">'+(c.cobrat==='ok'?'✅ Entregado y <b>cobrado</b>':c.cobrat==='transf'?'⏳ Entregado · <b>transferencia pendiente</b> (en «Por cobrar»)':'⏳ Entregado · <b>pendiente de cobro</b> (en «Por cobrar»)')+(c.venda?' · venta '+esc(c.venda):'')+'</div>':'')+
       '<div class="row">'+pill(c.estat)+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+
@@ -1175,23 +1177,23 @@ Views.com=function(){
     });
   }
   function entregar(c){
-    var finals={}, medio=PAG_ES[c.pag]||'', rebuda=false, medios=(S.init&&S.init.mediosPago)||[];
+    var brac=c.pag==='Braçades', finals={}, medio=brac?'Braçades':(PAG_ES[c.pag]||''), rebuda=false, medios=(S.init&&S.init.mediosPago)||[];
     openSheet('',function(sh){
       function draw2(){
         sh.innerHTML='<div class="grab"></div><h2>Entregar '+esc(c.num)+'</h2><p class="small muted" style="margin:0">Si se ha quedado otra talla, cámbiala aquí: el precio es el mismo.</p>'+
           c.linies.map(function(l){ var ts=D.talles[l.ref]||[]; var cur=finals[l.lin]||l.sku;
             return '<div><div class="small" style="font-weight:600;margin-bottom:6px">'+l.qt+' × '+esc(l.art)+(l.prova?' <span class="pill warn">probó tallas</span>':'')+'</div><div class="sizes">'+
               ts.map(function(t){ return '<button class="size" data-l="'+l.lin+'" data-s="'+esc(t.sku)+'" aria-pressed="'+(t.sku===cur)+'"><b>'+esc(t.t)+'</b><small>'+(t.sku===l.sku?'pedida':'hay '+t.stock)+'</small></button>'; }).join('')+'</div></div>'; }).join('')+
-          '<div class="total"><span class="muted">A cobrar</span><b>'+eur(c.total)+'</b></div>'+
-          '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Cómo ha pagado?</div><div class="chips" style="flex-wrap:wrap">'+medios.map(function(m){ return '<button class="chip" data-m="'+esc(m)+'" aria-pressed="'+(m===medio)+'">'+esc(m)+'</button>'; }).join('')+'</div></div>'+
+          (brac?'<div class="total"><span class="muted">💧 Canje por braçades</span><b>No se cobra</b></div>':'<div class="total"><span class="muted">A cobrar</span><b>'+eur(c.total)+'</b></div>'+
+          '<div><div class="small" style="font-weight:600;margin-bottom:6px">¿Cómo ha pagado?</div><div class="chips" style="flex-wrap:wrap">'+medios.map(function(m){ return '<button class="chip" data-m="'+esc(m)+'" aria-pressed="'+(m===medio)+'">'+esc(m)+'</button>'; }).join('')+'</div></div>')+
           (medio==='Transferencia'?'<label class="check"><input type="checkbox" id="eRb" '+(rebuda?'checked':'')+'> La transferencia ya ha llegado al banco</label>'+
             (rebuda?'':'<div class="small" style="color:var(--warn)">Se entrega y queda en «Por cobrar» como transferencia pendiente (concepto <b>'+esc(c.num)+'</b>).</div>'):'')+
-          '<button class="btn sun" id="eOk" '+(medio?'':'disabled')+'>'+(medio==='Transferencia'&&!rebuda?'Entregado · transferencia pendiente':'Entregado y cobrado')+' · '+eur(c.total)+'</button>';
+          '<button class="btn sun" id="eOk" '+(medio?'':'disabled')+'>'+(brac?'Entregado (canje por braçades)':(medio==='Transferencia'&&!rebuda?'Entregado · transferencia pendiente':'Entregado y cobrado')+' · '+eur(c.total))+'</button>';
         sh.querySelectorAll('[data-l]').forEach(function(b){ b.onclick=function(){ finals[b.dataset.l]=b.dataset.s; draw2(); }; });
         sh.querySelectorAll('[data-m]').forEach(function(b){ b.onclick=function(){ medio=b.dataset.m; draw2(); }; });
         var rb=$('#eRb',sh); if(rb) rb.onchange=function(){ rebuda=rb.checked; draw2(); };
         $('#eOk',sh).onclick=function(){ run(api('api_lliurarComanda',S.auth,c.num,{medio:medio,finals:finals,rebuda:rebuda})).then(function(r){
-          S.cat=r.catalogo; S.pend=r.pendientes; closeSheet(); toast(r.pendent?'Entregado: queda la transferencia pendiente ('+eur(r.total)+')':'Entregado: venta registrada ('+eur(r.total)+')'); draw(r.dades); }); };
+          S.cat=r.catalogo; S.pend=r.pendientes; closeSheet(); toast(brac?'Entregado: canje por braçades registrado':r.pendent?'Entregado: queda la transferencia pendiente ('+eur(r.total)+')':'Entregado: venta registrada ('+eur(r.total)+')'); draw(r.dades); }); };
       }
       draw2();
     });

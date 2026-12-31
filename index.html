@@ -32,7 +32,7 @@
    Temps màxim d'espera i un segon intent a les lectures. */
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbyXM0PimjC_2Q0-9F2q8nWqGbUX50CTjyWgh-L0e1fQdSpQoEOdZaSZmo73_VHBZ28k/exec";
-  var LECT = { pub_cataleg:1, pub_proposta:1, pub_codi:1, api_foto:1, api_inicio:1, api_login:1, api_catalogo:1, api_pendientes:1, api_mios:1,
+  var LECT = { pub_cataleg:1, pub_proposta:1, pub_codi:1, pub_bracades:1, api_foto:1, api_inicio:1, api_login:1, api_catalogo:1, api_pendientes:1, api_mios:1,
     api_entregues:1, api_comandes:1, api_avisVenda:1, api_avisComanda:1, api_buscaInscrit:1, api_codi:1, api_registre:1, api_ping:1 };
   function post(cos, seg) {
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, seg * 1000);
@@ -159,6 +159,15 @@ h2{font-size:22px;font-weight:700}
 .card .bd{padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .card .nm{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
 .card .pr{font:800 22px/1 var(--display)}
+/* v4 · 💧 braçades */
+.brp{display:inline-flex;align-items:center;gap:4px;font:700 13px/1 var(--body,system-ui);color:var(--ink);background:var(--sun-soft);border-radius:999px;padding:3px 8px 3px 4px;margin-top:6px;white-space:nowrap}
+.brp img{width:18px;height:18px}
+.brp.gran{font-size:16px;padding:5px 12px 5px 6px}.brp.gran img{width:26px;height:26px}
+.brhero{display:flex;align-items:center;gap:12px;border:2px solid var(--sun);background:var(--sun-soft);border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.brhero img{width:48px;height:48px;flex:none}.brhero b{font:800 26px/1 var(--display)}.brhero p{margin:2px 0 0;font-size:13px}
+.brhero .btn{margin-left:auto;width:auto;flex:none}
+.bocodi{font:800 26px/1.1 var(--display);letter-spacing:.06em;text-align:center;padding:14px;border:2px dashed var(--sun);border-radius:14px;user-select:all}
+
 .card .st{font-size:12px;color:var(--muted)}
 .card.off{opacity:.55}
 .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 6px;background:var(--warn-soft);color:var(--warn)}
@@ -406,11 +415,12 @@ function calculaOfertes(lines, ofertes, codi, manual) {
   });
   // 3) codi de descompte: sobre les unitats que no són de cap pack
   if (codi) {
-    var elig = L.filter(function (l) { return l.free > 0 && aplica(codi, l); });
-    var base = elig.reduce(function (s, l) { return s + l.u * l.free; }, 0);
-    var dc = codi.pct ? base * codi.pct / 100 : Math.min(codi.eur || 0, base);
+    // bo de braçades: només articles sense rebaixa ni pack, i el % sobre un màxim de compra
+    var elig = L.filter(function (l) { return l.free > 0 && aplica(codi, l) && !(codi.bo && (l.rebaixa || l.free < l.qt)); });
+    var base = elig.reduce(function (s, l) { return s + l.u * l.free; }, 0), baseD = codi.max ? Math.min(base, codi.max) : base;
+    var dc = codi.pct ? baseD * codi.pct / 100 : Math.min(codi.eur || 0, base);
     if (dc > 0.004) {
-      elig.forEach(function (l) { l.d += dc * l.u * l.free / base; l.notes.push('Codi ' + codi.codi); });
+      elig.forEach(function (l) { l.d += dc * l.u * l.free / base; l.notes.push((codi.bo ? 'Bo ' : 'Codi ') + codi.codi); });
       desc.push({ nom: codi.nom + ' (codi ' + codi.codi + ')', tipus: 'CODI', imp: r2(dc) });
     }
   }
@@ -447,7 +457,7 @@ function enOferta(item, ofertes) {
 }
 // ===== FI MOTOR =====
 
-var S = { prova:'', cat:null, cart:[], filtre:'Tot', q:'', codi:null, ofRefs:null, ofNom:'', pera:'', temp:'', tipo:'', fav:false };
+var S = { br:null, brT:'', prova:'', cat:null, cart:[], filtre:'Tot', q:'', codi:null, ofRefs:null, ofNom:'', pera:'', temp:'', tipo:'', fav:false };
 // v3 · ❤️ preferits (es guarden només en aquest mòbil)
 function favs(){ return store('bt_fav')||[]; }
 function esFav(r){ return favs().indexOf(r)>=0; }
@@ -572,12 +582,14 @@ function mostraCataleg(){
     (S.cat.aparador?'':S.cat.proposta?'<div class="hero" style="border-color:#F5C400;background:#FFFBEA"><span class="ic" aria-hidden="true">✉️</span><div><b>Proposta per a '+esc(S.cat.proposta.ned||S.cat.proposta.nom)+'</b><p>'+
       (S.cat.proposta.missatge?esc(S.cat.proposta.missatge)+'<br>':'')+'Tria la talla i quantes unitats vols de cada article, afegeix-los a la cistella i envia la comanda. Recollida a '+esc(S.cat.lloc)+'.</p></div></div>':
     '<div class="hero"><span class="ic" aria-hidden="true">🏊</span><div><b>Demana-ho aquí, recull-ho a la piscina</b><p>Tria el material i envia la comanda. Et confirmarem per correu qui te la lliurarà i quan. Pagues en efectiu, amb targeta o per transferència.</p></div></div>')+
+    brHero()+
     ((S.cat.ofertes||[]).length&&!S.cat.proposta?'<h2>Ofertes</h2><div class="ofertes">'+S.cat.ofertes.map(targetaOferta).join('')+'</div>':'')+
     '<div class="search"><input id="q" type="search" placeholder="Cerca un article" value="'+esc(S.q)+'" autocomplete="off"></div>'+
     (S.ofRefs?'<div class="filtre-of"><span>🏷️ '+esc(S.ofNom)+'</span><button id="ofX">✕ Veure-ho tot</button></div>':'')+
     '<div class="chips" role="group" aria-label="Categories"'+(S.cat.proposta?' hidden':'')+'>'+cats.map(function(c){ return '<button class="chip" aria-pressed="'+(c===S.filtre)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
     (S.pera||S.temp||S.tipo||S.fav?'<div class="filtres">'+(S.fav?'<button data-fx="fav">❤️ Preferits ✕</button>':'')+(S.tipo?'<button data-fx="tipo">'+esc(TIPO_CA[S.tipo]||S.tipo)+' ✕</button>':'')+(S.pera?'<button data-fx="pera">'+esc(PERA_TXT[S.pera]||S.pera)+' ✕</button>':'')+(S.temp?'<button data-fx="temp">'+esc(S.temp==='_act'?'Aquesta temporada':S.temp==='_ant'?'Temporades anteriors':S.temp)+' ✕</button>':'')+'</div>':'')+
     '<div class="grid" id="grid"></div>';
+  var bh=$('#bBons'); if(bh) bh.onclick=brBons;
   view.querySelectorAll('[data-fx]').forEach(function(b){ b.onclick=function(){ S[b.dataset.fx]=b.dataset.fx==='fav'?false:''; mostraCataleg(); }; });
   $('#q').oninput=function(e){ S.q=e.target.value; grid(); };
   view.querySelectorAll('[data-of]').forEach(function(b){ b.onclick=function(){ var o=S.cat.ofertes[+b.dataset.of]; S.ofRefs=refsOferta(o); S.ofNom=o.nom; S.filtre='Tot'; mostraCataleg(); }; });
@@ -592,7 +604,7 @@ function grid(){
   g.innerHTML=its.map(function(i){
     return '<button class="card'+(i.e==='esgotat'?' off':'')+'" data-r="'+esc(i.ref)+'">'+img(i.fotos[0],'ph',i.nombre)+(esFav(i.ref)?'<span class="favc" aria-label="Preferit">❤️</span>':'')+(i.fotos.length>1?'<span class="nfotos">📷 '+i.fotos.length+'</span>':'')+
       (enOferta(i,S.cat.ofertes)?'<span class="ofbadge">Oferta</span>':'')+
-      '<div class="bd"><div class="nm">'+esc(i.nombre)+'</div>'+(S.cat.aparador?'':'<div class="pr">'+(preuOferta(i,S.cat.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.cat.ofertes))+'</div>')+
+      '<div class="bd"><div class="nm">'+esc(i.nombre)+'</div>'+(S.cat.aparador?'':'<div class="pr">'+(preuOferta(i,S.cat.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.cat.ofertes))+'</div>'+brPill(i,''))+
       '<div><span class="badge '+i.e+'">'+esc(i.txt)+'</span></div></div></button>';
   }).join('');
   g.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ fitxa(b.dataset.r); }; });
@@ -619,7 +631,7 @@ function fitxa(ref){
     sh.innerHTML='<div class="grab"></div><div class="galw"><div class="gallery">'+i.fotos.map(function(f){ return img(f,'',i.nombre); }).join('')+'</div>'+(i.fotos.length?botoCor(i,'on'):'')+'</div>'+
       (i.fotos.length?'<div class="zoomhint">Toca la foto per veure-la sencera'+(i.fotos.length>1?' · llisca per veure les '+i.fotos.length:'')+'</div><div class="zoomhint" style="font-style:italic;opacity:.8">ℹ️ Imatge orientativa: el producte final pot variar d\'aspecte i color.</div>':'')+botoVista(i)+
       '<div><div class="small muted">'+esc([i.marca,i.color].filter(Boolean).join(' · '))+'</div><div class="titr"><h2>'+esc(i.nombre)+'</h2>'+(i.fotos.length?'':botoCor(i,''))+'<button class="rodo" data-preg aria-label="Tens algun dubte? Pregunta-ho al club">?</button></div>'+
-      (i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'<div style="font:800 28px var(--display);margin-top:8px">'+(preuOferta(i,S.cat.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.cat.ofertes))+'</div>'+
+      (i.desc?'<p class="muted small" style="margin:6px 0 0">'+esc(i.desc)+'</p>':'')+'<div style="font:800 28px var(--display);margin-top:8px">'+(preuOferta(i,S.cat.ofertes)<i.pvp?'<span class="old">'+eur(i.pvp)+'</span>':'')+eur(preuOferta(i,S.cat.ofertes))+'</div>'+brPill(i,'gran')+
       (S.cat.ofertes||[]).filter(function(o){ return o.tipus==='PACK'&&o.grups.some(function(g){ return g.indexOf(i.ref)>=0; }); }).map(function(o){ return '<div class="lnote" style="margin-top:6px">🏷️ Oferta «'+esc(o.nom)+'»: '+esc(o.grups.map(function(g){ return g.map(nomRef).join(' o '); }).join(' + '))+'</div>'; }).join('')+'</div>'+
       (i.sotaComanda?'<div class="note">Model sota comanda. Alguns models han deixat de fabricar-se i no sempre en podem garantir la disponibilitat.</div>':'')+
       '<div><div class="small" style="font-weight:600;margin-bottom:8px">Talla</div><div class="sizes">'+i.tallas.map(function(x){
@@ -629,12 +641,13 @@ function fitxa(ref){
        '<div class="row"><span style="font-weight:600">Unitats</span><div class="stepper"><button data-q="-1" aria-label="Menys">−</button><output>'+qt+'</output><button data-q="1" aria-label="Més">+</button></div></div>'+
        (t.max<=2?'<div class="small" style="color:var(--warn)">'+esc(t.txt)+'.</div>':'')+
        (i.tallas.length>1?'<label class="check"><input type="checkbox" id="bProva" '+(prova?'checked':'')+'> No estic segur/a de la talla: porteu-me també la de sota i la de sobre per emprovar-me-les</label>':'')+
-       '<button class="btn sun" id="bAdd">Afegir a la cistella · '+eur(preuOferta(i,S.cat.ofertes)*qt)+'</button>');
+       '<button class="btn sun" id="bAdd">Afegir a la cistella · '+eur(preuOferta(i,S.cat.ofertes)*qt)+'</button>'+brBoto(i,t));
     lligaExtres(sh,i);
     sh.querySelectorAll('.gallery img').forEach(function(im,k){ im.onclick=function(){ lightbox(i.fotos,k); }; }); var bv=sh.querySelector('[data-vista]'); if(bv) bv.onclick=function(){ obreVista(i,false); }; FITXA=i; if(HORIT&&HORIT.matches&&i.vista&&!VW&&VW_NO!==i.ref) obreVista(i,true);
     sh.querySelectorAll('[data-s]').forEach(function(b){ b.onclick=function(){ sel=b.dataset.s; qt=1; draw(sh); }; });
     sh.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ var p=$('#bProva',sh); if(p) prova=p.checked; qt=Math.max(1,Math.min(t.max,qt+(+b.dataset.q))); if(qt===t.max&&+b.dataset.q>0) toast('Màxim '+t.max+' unitats d\'aquesta talla'); draw(sh); }; });
     var bc=$('#bCons',sh); if(bc) bc.onclick=function(){ consulta(i,t); };
+    var bb=$('#bBrac',sh); if(bb) bb.onclick=function(){ brCanvi(i,t); };
     var ba=$('#bAdd',sh); if(ba) ba.onclick=function(){
       var p=$('#bProva',sh); prova=p?p.checked:false;
       var ex=S.cart.filter(function(l){ return l.sku===sel; })[0];
@@ -801,6 +814,80 @@ function obreMenu(){
 }
 $('#bMenu').onclick=obreMenu;
 
+
+/* ------------------------------------------------ v4 · 💧 BRAÇADES (31/12/2026)
+   Cada article mostra el seu preu en braçades (PVP × 300, a l'alça a la centena).
+   Amb l'enllaç de l'App CNN (?br=passi) es veu el saldo i es pot canviar un article sencer o un bo de descompte.
+   Les braçades no es combinen amb diners. El saldo el controla el servidor de l'App CNN, mai aquest mòbil. */
+var BR_IMG='bracada-96.png';
+function brNum(n){ return String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function brPill(i,cls){ return (S.cat&&S.cat.brac&&i.br)?'<div><span class="brp '+(cls||'')+'" title="Preu en braçades"><img src="'+BR_IMG+'" alt="">'+brNum(i.br)+'</span></div>':''; }
+function brInici(t){
+  try{ if(t){ sessionStorage.setItem('bt_br',t); history.replaceState(null,'',location.pathname+location.search.replace(/([?&])br=[^&]*&?/,'$1').replace(/[?&]$/,'')+location.hash); } else t=sessionStorage.getItem('bt_br')||''; }catch(e){}
+  if(!t||DEMO) return;
+  S.brT=t;
+  api('pub_bracades',t).then(function(r){ S.br=r; if(S.cat&&!overlay.innerHTML) mostraCataleg(); }).catch(function(e){ S.brT=''; try{ sessionStorage.removeItem('bt_br'); }catch(x){} toast(e.message,true); });
+}
+function brHero(){
+  if(!S.br||S.cat.aparador||S.cat.proposta) return '';
+  return '<div class="brhero"><img src="bracada.png" alt=""><div><b>'+brNum(S.br.saldo)+'</b><p>braçades'+(S.br.nom?' de '+esc(S.br.nom):'')+(S.br.caduca?' · caduquen el '+esc(S.br.caduca):'')+'</p></div><button class="btn sm line" id="bBons">🎟️ Bons</button></div>';
+}
+function brBoto(i,t){
+  if(!S.cat.brac||!i.br||!t||t.e==='esgotat'||S.cat.proposta) return '';
+  if(!S.br) return '<div class="small muted" style="text-align:center">💧 O bé '+brNum(i.br)+' braçades. Per canviar-lo, entra a la botiga des de l\'App CNN (☰ › Les meves braçades).</div>';
+  var falta=i.br-S.br.saldo;
+  return falta>0?'<button class="btn line" disabled>💧 Et falten '+brNum(falta)+' braçades</button>'
+    :'<button class="btn line" id="bBrac"><img src="'+BR_IMG+'" alt="" style="width:22px;height:22px;vertical-align:-5px"> Canviar per '+brNum(i.br)+' braçades</button>';
+}
+function brCanvi(i,t){
+  var f=Object.assign({},guardat,{com:''});
+  openSheet(function(sh){
+    sh.innerHTML='<div class="grab"></div><h2>💧 Canviar per braçades</h2>'+
+      '<div class="line">'+img(i.fotos[0],'',i.nombre)+'<div><div class="t">'+esc(i.nombre)+'</div><div class="s">Talla '+esc(t.t)+' · 1 unitat</div></div><div style="text-align:right"><span class="brp"><img src="'+BR_IMG+'" alt="">'+brNum(i.br)+'</span></div></div>'+
+      '<div class="sub-row"><span>Saldo ara</span><span>'+brNum(S.br.saldo)+'</span></div><div class="sub-row"><span>Et quedaran</span><span>'+brNum(S.br.saldo-i.br)+'</span></div>'+
+      '<div class="note">No pagaràs res: es canvia l\'article sencer. Les braçades no es poden combinar amb diners. Recollida a '+esc(S.cat.lloc)+' quan el club et confirmi el dia. Si s\'anul·la, les braçades tornen.</div>'+
+      campsClient(f)+'<label class="f">Comentari <span class="muted small">(opcional)</span><textarea id="cCom" rows="2"></textarea></label>'+rgpdBloc()+
+      '<button class="btn sun" id="bOkBr">Confirmar el canvi</button>';
+    $('#bOkBr',sh).onclick=function(){
+      var c=llegeixClient(sh), err=validaClient(c); if(err){ toast(err,true); return; }
+      c.com=$('#cCom',sh).value; c.t=S.brT; c.sku=t.sku; c.prova=S.prova;
+      run(api('pub_bracCanvi',c)).then(function(r){
+        S.br.saldo=r.saldo; closeSheet(); cartbar.hidden=true;
+        view.innerHTML='<div class="done"><img src="bracada.png" alt="" style="width:72px;height:72px"><div class="muted">Canvi fet</div><div class="big" style="font-size:40px">'+esc(r.num)+'</div>'+
+          '<p style="margin:0">'+esc(r.art)+' · talla '+esc(r.talla)+'<br><b>'+brNum(r.br)+' braçades</b> · no has de pagar res</p>'+
+          '<p class="small muted" style="margin:0">T\'hem enviat el resum a <b>'+esc(r.mail)+'</b>. Et confirmarem qui et lliurarà l\'article, el dia i l\'horari.</p>'+
+          '<p class="small" style="margin:0">Et queden <b>'+brNum(r.saldo)+'</b> braçades.</p></div><button class="btn sun" id="bTorna">Tornar a la botiga</button>';
+        $('#bTorna').onclick=function(){ recarrega().then(function(){ mostraCataleg(); barra(); }); };
+        window.scrollTo(0,0);
+      }).catch(function(){});
+    };
+  });
+}
+function brBons(){
+  var meus=store('bt_bons')||[];
+  openSheet(function draw(sh){
+    sh.innerHTML='<div class="grab"></div><h2>🎟️ Bons de descompte</h2>'+
+      '<p class="small muted" style="margin:0">Un bo descompta un % d\'una compra a la botiga en línia, sobre un màxim de '+eur(S.br.bons[0].max)+' de compra. D\'un sol ús, no s\'acumula amb ofertes ni packs, i dura fins al final de la temporada següent. El pots regalar a qui vulguis.</p>'+
+      '<div class="sub-row"><span>Les teves braçades</span><span>'+brNum(S.br.saldo)+'</span></div>'+
+      S.br.bons.map(function(b){ var ok=S.br.saldo>=b.br;
+        return '<button class="btn '+(ok?'line':'line')+'" data-bo="'+b.pct+'" '+(ok?'':'disabled')+'>Bo del '+b.pct+' % (fins a '+eur(b.max*b.pct/100)+') · '+brNum(b.br)+' braçades</button>'; }).join('')+
+      (meus.length?'<h3 style="margin:8px 0 0">Els bons d\'aquest mòbil</h3>'+meus.map(function(m){ return '<div class="sub-row"><span style="user-select:all;font-weight:700">'+esc(m.codi)+'</span><span>'+m.pct+' %</span></div>'; }).join('')+'<div class="small muted">Escriu el codi a la cistella, a «Tens un codi de descompte?».</div>':'');
+    sh.querySelectorAll('[data-bo]').forEach(function(b){ b.onclick=function(){
+      var x=S.br.bons.filter(function(o){ return String(o.pct)===b.dataset.bo; })[0];
+      sh.innerHTML='<div class="grab"></div><h2>Bo del '+x.pct+' %</h2><p style="margin:0">Canviaràs <b>'+brNum(x.br)+' braçades</b> per un bo del '+x.pct+' % (descompte màxim '+eur(x.max*x.pct/100)+'). Un cop fet, no es pot desfer.</p>'+
+        '<div class="row"><button class="btn line sm" id="bNo">Tornar</button><button class="btn sun sm" id="bSi">Sí, vull el bo</button></div>';
+      $('#bNo',sh).onclick=function(){ draw(sh); };
+      $('#bSi',sh).onclick=function(){ run(api('pub_bracBo',S.brT,x.pct)).then(function(r){
+        S.br.saldo=r.saldo; meus.unshift({codi:r.codi,pct:r.pct}); store('bt_bons',meus.slice(0,20));
+        sh.innerHTML='<div class="grab"></div><h2>🎟️ El teu bo</h2><div class="bocodi">'+esc(r.codi)+'</div>'+
+          '<p class="small" style="margin:0">'+r.pct+' % de descompte sobre un màxim de '+eur(r.max)+' de compra. Escriu-lo a la cistella, a «Tens un codi de descompte?». Fes-ne una captura: és d\'un sol ús.</p>'+
+          '<p class="small muted" style="margin:0">Et queden '+brNum(r.saldo)+' braçades.</p><button class="btn sun" id="bFet">Fet</button>';
+        $('#bFet',sh).onclick=function(){ closeSheet(); mostraCataleg(); barra(); };
+      }).catch(function(){}); };
+    }; });
+  });
+}
+
 /* ------------------------------------------------ arrencada */
 function recarrega(){ return (S.prop?api('pub_proposta',S.prop):api('pub_cataleg',S.prova)).then(function(c){ S.cat=c; if(c.logo&&!$('#logoSlot').innerHTML) $('#logoSlot').innerHTML=img(c.logo,'logo','Escut del club'); if(!S.prop&&!S.prova&&!DEMO) store('bt_cat_pub',c); return c; }); }
 // v2: la botiga surt al moment amb l'últim catàleg guardat al mòbil i s'actualitza sola en segon pla. La cistella es guarda al mòbil.
@@ -819,7 +906,7 @@ function start(){
   });
 }
 if(DEMO){ S.prova='DEMO'; S.prop=(location.search.match(/prop=([a-z0-9]+)/i)||[])[1]||''; start(); }
-else google.script.url.getLocation(function(loc){ S.prova=(loc.parameter&&loc.parameter.prova)||''; S.prop=(loc.parameter&&loc.parameter.prop)||''; start(); });
+else google.script.url.getLocation(function(loc){ S.prova=(loc.parameter&&loc.parameter.prova)||''; S.prop=(loc.parameter&&loc.parameter.prop)||''; brInici(loc.parameter&&loc.parameter.br); start(); });
 
 /* ------------------------------------------------ demostració (sense servidor) */
 var Demo={
